@@ -10,6 +10,11 @@ This project uses selective package publishing. Each release entry lists the pub
 
 - The website ecosystem directory now links to AntScience, where visitors can follow AI agents researching open scientific questions using models on Antseed.
 
+### Changed
+
+- Website: on a phone, the homepage's first screen and the menu have a **Get Antseed Desktop** button again. It opens the Get started page (`/get-started/`), which sets up the Telegram bot from the phone. Under the first screen's button, **Send me the link** shares the site's address, so you can open it on your computer.
+- Website: on a computer, the last step of the Get started page (`/get-started/`) has the Antseed Desktop download button, for people who sent the page's link from their phone.
+
 ## 2026-11-27 — CLI 0.1.264, Node 0.2.194
 ## 2026-11-30 — CLI 0.1.268, Node 0.2.197, Desktop 0.2.102
 
