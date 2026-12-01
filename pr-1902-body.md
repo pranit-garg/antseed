@@ -4,12 +4,14 @@ Studio's project chat shows the agent at work twice. The chat it reuses draws th
 
 ## Change
 
-- `ChatView.tsx`: the embedded chat (Studio) no longer renders `WalkingAnt`. The main chat keeps it.
-- `ChatBoxAnt.tsx`: a `thinksUntilDone` prop, set by the embedded chat. With it, the ant keeps its thinking face and motion for as long as the request runs, not only until the reply starts, and looks happy only when the request finishes with a reply. A stopped or failed request never makes it happy. Waiting before the reply, picking a provider, the worried face on an error and the idle face at the end are unchanged. In the main chat the happy face still comes when the reply starts (`turnsHappy` holds both rules).
-- `state.ts` and `controller.ts`: `chatRepliesFinished` counts the requests in the open chat that finished with a reply. The controller raises it where it commits the finished reply, so stops, errors and replies finishing in another conversation leave it alone. The ant only reacts to it going up, so a count from before the ant appeared never makes it happy.
-- `ChatBoxAnt.tsx`: a `phaseLabel` prop, set by the embedded chat to the request's real step (paying, switching mode). While the ant thinks, the step shows on one line beside it and screen readers hear it in place of "Antseed is thinking", as they did from the walking ant's status line. It hides with the ant when something sits where the ant peeks. Image requests pass nothing, since their placeholder already says what they are doing, and so does the main chat, which still has the walking ant's status line.
+- `ChatView.tsx`: the embedded chat (Studio) no longer renders `WalkingAnt`. The main chat keeps it. While a Studio request runs and something covers the ant (the draft's attachment warning, an open model or seller menu), one muted line under the messages says the work goes on, with the request's status or "Thinking...", and no animation. While the draft's attachments or the funding note sit where the ant's status shows, the line carries that status instead. The funding note's own rule, `fundingNoticeShows`, decides both whether it shows and whether it covers the status. An approval card already says what the agent waits on, so it gets no line. Screen readers already hear the ant, so the line is hidden from them.
+- `ChatBoxAnt.tsx`: a `thinksUntilDone` prop, set by the embedded chat. With it, the ant keeps its thinking face and motion for as long as the request runs, not only until the reply starts, and looks happy only when the request finishes with a reply, text or image. A stopped, failed or unfinished request (cut off, or stopped at the output limit) never makes it happy. A new request (a queued message sent as soon as the last reply finished) ends the happy face, and a request in flight comes before it, so the next turn shows its thinking at once. A running request also comes before the worried face, so a warning that doesn't stop it (an image left out for a text-only model) doesn't hide the work; a request that fails ends, so its worried face still shows. Waiting before the reply, picking a provider, the worried face on an error and the idle face at the end are unchanged. The main chat keeps its order and its happy face when the reply starts. `happyChange` and `pickFace` hold both rules as plain functions.
+- `ChatBoxAnt.tsx`: a `thinkingStatus` prop, set by the embedded chat to the request's status: its real step (paying, switching mode) or the slow-provider note. While the ant thinks, the status shows beside it and screen readers hear it in place of "Antseed is thinking", as they did from the walking ant's status line. It hides with the ant when something sits where the ant peeks, and on its own (`statusCovered`, still announced) while the draft's attachments or the funding note sit where it shows. Image requests pass none, since their placeholder already says what they are doing, and so does the main chat, which still has the walking ant's status line.
+- `state.ts` and `controller.ts`: `chatReplyCompletionVersion` advances each time a request finishes with a reply in the open chat. The controller advances it where it commits a finished text reply or image, so stops, errors, replies finishing in another conversation and a reply with no answer leave it alone; the reply itself is still kept. It is never reset, and the ant only reacts to it advancing, so a version from before the ant appeared never makes it happy. A reply is an answer when its last agent turn has words, or it made media in any turn (an image, a file, a video, or media a tool shows). The controller notes where each turn starts (how many text blocks earlier turns wrote), so words from earlier turns, before or after their tool, narrate the work ("I will run the tests") and don't count; neither do reasoning or the agent's ordinary tool work. `hasAnswerContent` holds that rule in `chat-shared.ts` and reads the reply as committed (`commitAssistantMessage` now returns it). The media check and `getToolKind` it shares with `ChatBubble` moved there from `ChatBubble.tsx` unchanged.
+- `state.ts` and `controller.ts`: `chatProviderWaitStartedAt` says since when the open chat's request has waited on its provider for output: from each agent turn's start until that turn's first output: words, reasoning or a tool call. A text or reasoning block that opens empty is not output yet, so a provider that opens one and then stalls still gets the note. It starts with the first turn, so the send's own steps (a privacy switch, paying) never read as a slow provider. Each sending chat's turn times are one record in the controller, which also says which chats are sending. Studio uses it for the walking ant's 30-second note ("Still waiting on this provider. You can stop and try another model."), which now shows as the box ant's status, or in the covered line. Since it counts only while the provider has sent nothing in the current turn, it doesn't show while the agent writes or runs a long tool. `thinking-status.ts` holds the note and its 30 seconds (both moved from `WalkingAnt.tsx`), `useProviderSlow`, and `formatThinkingStatus`, which the walking ant, the box ant and the covered line share. Image requests skip it, as their placeholder covers the wait, as in the main chat.
+- `streaming-run.ts`, `preload.cts`, `bridge.ts` and `shared/chat-gateway-types.ts`: a reply cut off by a dropped connection, or stopped at the model's output limit, is still kept, as before, but its stream-done event now says it is unfinished (`unfinished: 'cut_off'`, followed by the network error, or `unfinished: 'length'`), and the controller does not count it as finished. `unfinishedReply` in `stream-stop.ts` holds that rule and reads it from the reply itself, and the run keeps one reason for its last reply. The event's payload is one shared type, `ChatAiStreamDonePayload`, which the producer is checked against; the channel is unchanged.
 
-Left out on purpose: the main chat's walking ant (brought back on purpose in an earlier change), the waiting lines and their timer, and the 30-second "Still waiting on this provider" note, which in Studio would show during any agent turn longer than 30 seconds even while it is working. The Stop button stays.
+Left out on purpose: the main chat's walking ant (brought back on purpose in an earlier change), and in Studio the waiting lines and their running timer. The Stop button stays.
 
 ## Issue
 
@@ -20,28 +22,73 @@ No issue.
 
 ## Evidence
 
-- Tests: `ChatBoxAnt.test.tsx` (new), `ChatView.test.tsx` (new) and one new test in `controller-chat.test.ts`. Seven of them fail on `main` and pass here. `turnsHappy` is new, so its main-chat test fails on `main` by not existing; it guards that the main chat's happy face is unchanged.
+- Tests: `ChatBoxAnt.test.tsx`, `ChatView.test.tsx`, `chat-shared.test.ts` and `thinking-status.test.tsx` (all new), eleven new tests in `controller-chat.test.ts` and one in `reply-cut-off.test.ts`. Twenty-nine of the renderer tests fail on `main` and pass here (the before run below leaves out `thinking-status.test.tsx`, whose module is new). `happyChange`, `pickFace`, `hasAnswerContent` and `unfinishedReply` are new, so their tests fail on `main` by not existing; the main-chat ones guard that the main chat's ant is unchanged. The cut-off, output-limit, reasoning-only and narration tests also fail on the commits before their fixes (`expected 1 to be +0`), the image test on the commit before its own (`expected +0 to be 1`), and the provider-wait, words-after-a-tool, attachment, funding-note and empty-block tests on the commits before theirs.
 - Before (this branch's tests against `main`'s code):
 
 ```
- ❯ ui/components/chat/ChatBoxAnt.test.tsx (8 tests | 5 failed)
+ ❯ ui/components/chat/ChatBoxAnt.test.tsx (13 tests | 10 failed)
    × in Studio the ant keeps thinking while the agent works after its reply starts
-     AssertionError: Expected values to be strictly equal: 'idle' !== 'think'
+     → Expected values to be strictly equal: 'idle' !== 'think'
    × in the main chat the reply starting makes the ant happy, as before
-     TypeError: turnsHappy is not a function
+     → happyChange is not a function
    × in Studio the stream opening keeps the ant thinking, and only a finished reply makes it happy
-     TypeError: turnsHappy is not a function
+     → happyChange is not a function
+   × in Studio a queued message sent as a reply finishes ends the happy face, and the ant thinks at once
+     → happyChange is not a function
+   × in the main chat the worried and happy faces still come before the rest, as before
+     → pickFace is not a function
+   × in Studio a warning that does not stop the request leaves the ant thinking, and a failed request looks worried
+     → pickFace is not a function
    × a real step of the request shows beside the ant and is announced while it thinks
-     AssertionError: The input did not match the regular expression /class="_phase_a5e054" aria-hidden="true">Switching to Private\.\.\.</
+     → The input did not match the regular expression /class="_phase_a5e054" aria-hidden="true">Switching to Private\.\.\.</
    × the step hides with the ant when something sits where it peeks
-     AssertionError: The input did not match the regular expression /class="_phase_a5e054 _antHidden_a5e054"/
- ❯ ui/components/views/ChatView.test.tsx (2 tests | 1 failed)
+     → The input did not match the regular expression /class="_phase_a5e054 _antHidden_a5e054"/
+   × the slow-provider note is shown and announced beside the thinking ant, and not once it rests
+     → The input did not match the regular expression /class="_phase_a5e054" aria-hidden="true">Still waiting on this provider\. You can stop and try another model\.</
+   × a status covered by the draft's attachments hides, while the ant stays and still announces it
+     → The input did not match the regular expression /class="_phase_a5e054 _antHidden_a5e054"/
+ ❯ ui/components/chat/chat-shared.test.ts (2 tests | 2 failed)
+   × a reply is an answer when its last turn has words, or it made media
+     → hasAnswerContent is not a function
+   × reasoning, blank words, earlier turns' words and the agent's ordinary tool work are not an answer
+     → hasAnswerContent is not a function
+ ❯ ui/components/views/ChatView.test.tsx (9 tests | 6 failed)
    × shows the Studio agent at work on the ant above the box, without the walking ant
-     AssertionError: expected '<link rel="preload" …' not to contain 'class="_container_29a46e"'
- ❯ modules/chat/controller-chat.test.ts (51 tests | 1 failed)
+     → expected '<link rel="preload" as="image" href="…' not to contain 'class="_container_29a46e"'
+   × says the Studio agent is still at work in one quiet line when a warning covers the ant
+     → expected '<link rel="preload" as="image" href="…' to contain '<p class="_chatCoveredWorkLine_621664…'
+   × names the real step in that line
+     → expected '<link rel="preload" as="image" href="…' to contain '<p class="_chatCoveredWorkLine_621664…'
+   × says on the ant when the provider has sent nothing for a while, and in the line when the ant is covered
+     → expected '<link rel="preload" as="image" href="…' to contain 'aria-hidden="true">Still waiting on t…'
+   × moves the status to that line while the draft's attachments sit where it shows
+     → expected '<link rel="preload" as="image" href="…' to contain '<p class="_chatCoveredWorkLine_621664…'
+   × moves the status to that line while the funding note sits where it shows
+     → expected '<link rel="preload" as="image" href="…' to contain '<p class="_chatCoveredWorkLine_621664…'
+ ❯ modules/chat/controller-chat.test.ts (61 tests | 11 failed)
    × chat controller > counts a reply that finishes in the open chat, and not one that is stopped
-     AssertionError: expected undefined to be +0 // Object.is equality
-      Tests  7 failed | 54 passed (61)
+     → expected undefined to be +0 // Object.is equality
+   × chat controller > keeps a reply cut off by a dropped connection, without counting it as a finished answer
+     → expected undefined to be +0 // Object.is equality
+   × chat controller > keeps a reply that reached the output limit, without counting it as a finished answer
+     → expected undefined to be +0 // Object.is equality
+   × chat controller > keeps a reply with only reasoning, without counting it as a finished answer
+     → expected undefined to be +0 // Object.is equality
+   × chat controller > keeps a reply whose words came before an earlier turn's tool, without counting it as a finished answer
+     → expected undefined to be +0 // Object.is equality
+   × chat controller > keeps a reply whose words came after an earlier turn's tool, without counting it as a finished answer
+     → expected undefined to be +0 // Object.is equality
+   × chat controller > counts the words of a last turn that follows a tool as the answer
+     → expected undefined to be 1 // Object.is equality
+   × chat controller > tracks how long the open chat waits on its provider in each agent turn, from its start until it shows output
+     → expected undefined to be null
+   × chat controller > an empty text block keeps the open chat waiting on its provider until its first words
+     → expected undefined to deeply equal Any<Number>
+   × chat controller > an empty reasoning block keeps the open chat waiting on its provider until its first words
+     → expected undefined to deeply equal Any<Number>
+   × chat controller > counts a finished image in the open chat as a reply, and not a stopped or failed one
+     → expected undefined to be +0 // Object.is equality
+      Tests  29 failed | 56 passed (85)
 ```
 
 - After (this branch):
@@ -52,19 +99,47 @@ No issue.
  ✓ ui/components/chat/ChatBoxAnt.test.tsx > in Studio the ant rests once the turn ends
  ✓ ui/components/chat/ChatBoxAnt.test.tsx > in the main chat the reply starting makes the ant happy, as before
  ✓ ui/components/chat/ChatBoxAnt.test.tsx > in Studio the stream opening keeps the ant thinking, and only a finished reply makes it happy
+ ✓ ui/components/chat/ChatBoxAnt.test.tsx > in Studio a queued message sent as a reply finishes ends the happy face, and the ant thinks at once
+ ✓ ui/components/chat/ChatBoxAnt.test.tsx > in the main chat the worried and happy faces still come before the rest, as before
+ ✓ ui/components/chat/ChatBoxAnt.test.tsx > in Studio a warning that does not stop the request leaves the ant thinking, and a failed request looks worried
  ✓ ui/components/chat/ChatBoxAnt.test.tsx > a real step of the request shows beside the ant and is announced while it thinks
  ✓ ui/components/chat/ChatBoxAnt.test.tsx > a step is neither shown nor announced once the ant has stopped thinking
  ✓ ui/components/chat/ChatBoxAnt.test.tsx > the step hides with the ant when something sits where it peeks
+ ✓ ui/components/chat/ChatBoxAnt.test.tsx > the slow-provider note is shown and announced beside the thinking ant, and not once it rests
+ ✓ ui/components/chat/ChatBoxAnt.test.tsx > a status covered by the draft's attachments hides, while the ant stays and still announces it
+ ✓ ui/components/chat/chat-shared.test.ts > a reply is an answer when its last turn has words, or it made media
+ ✓ ui/components/chat/chat-shared.test.ts > reasoning, blank words, earlier turns' words and the agent's ordinary tool work are not an answer
+ ✓ ui/components/chat/thinking-status.test.tsx > a status says the slow-provider note first, then the step, and nothing without one
+ ✓ ui/components/chat/thinking-status.test.tsx > a wait on the provider is slow once it lasts as long as the walking ant waits, and never without a wait
+ ✓ ui/components/chat/thinking-status.test.tsx > a request that has waited long on its provider reads as slow from the start
  ✓ modules/chat/controller-chat.test.ts > chat controller > counts a reply that finishes in the open chat, and not one that is stopped
+ ✓ modules/chat/controller-chat.test.ts > chat controller > keeps a reply cut off by a dropped connection, without counting it as a finished answer
+ ✓ modules/chat/controller-chat.test.ts > chat controller > keeps a reply that reached the output limit, without counting it as a finished answer
+ ✓ modules/chat/controller-chat.test.ts > chat controller > keeps a reply with only reasoning, without counting it as a finished answer
+ ✓ modules/chat/controller-chat.test.ts > chat controller > keeps a reply whose words came before an earlier turn's tool, without counting it as a finished answer
+ ✓ modules/chat/controller-chat.test.ts > chat controller > keeps a reply whose words came after an earlier turn's tool, without counting it as a finished answer
+ ✓ modules/chat/controller-chat.test.ts > chat controller > counts the words of a last turn that follows a tool as the answer
+ ✓ modules/chat/controller-chat.test.ts > chat controller > tracks how long the open chat waits on its provider in each agent turn, from its start until it shows output
+ ✓ modules/chat/controller-chat.test.ts > chat controller > an empty text block keeps the open chat waiting on its provider until its first words
+ ✓ modules/chat/controller-chat.test.ts > chat controller > an empty reasoning block keeps the open chat waiting on its provider until its first words
+ ✓ modules/chat/controller-chat.test.ts > chat controller > counts a finished image in the open chat as a reply, and not a stopped or failed one
  ✓ ui/components/views/ChatView.test.tsx > shows the Studio agent at work on the ant above the box, without the walking ant
- ✓ ui/components/views/ChatView.test.tsx > keeps the walking ant in the main chat
- Test Files  3 passed (3)
-      Tests  61 passed (61)
+ ✓ ui/components/views/ChatView.test.tsx > says the Studio agent is still at work in one quiet line when a warning covers the ant
+ ✓ ui/components/views/ChatView.test.tsx > names the real step in that line
+ ✓ ui/components/views/ChatView.test.tsx > says on the ant when the provider has sent nothing for a while, and in the line when the ant is covered
+ ✓ ui/components/views/ChatView.test.tsx > moves the status to that line while the draft's attachments sit where it shows
+ ✓ ui/components/views/ChatView.test.tsx > moves the status to that line while the funding note sits where it shows
+ ✓ ui/components/views/ChatView.test.tsx > says nothing of a slow provider once output has arrived
+ ✓ ui/components/views/ChatView.test.tsx > adds no line while an approval card says what the agent waits on
+ ✓ ui/components/views/ChatView.test.tsx > adds no line in the main chat, which keeps its walking ant
+ Test Files  5 passed (5)
+      Tests  88 passed (88)
 ```
 
-- Also run on this head: `pnpm --filter @antseed/desktop typecheck:renderer` and `test:renderer` (62 files, 410 tests pass). The desktop's script tests (13) and main-process tests (601) passed on the first commit; nothing outside the renderer changed since.
+- Also run on this head: `pnpm --filter @antseed/desktop typecheck:renderer`, `test:renderer` (64 files, 437 tests pass), `build:main` and the main-process tests (602 tests, none fail). The main-process tests ran as a normal user: two `agent-skills` tests that rely on a read-only file fail when run as root, on `main` too.
 - Screenshots: the real `ChatView` in Studio's split pane, built with Vite from `main` and from this branch, with the same mid-turn state (the reply has started and a tool is running), taken 3 seconds in. Desktop at 1280 wide (chat pane cropped) and phone at 430 wide, light and dark. The step screenshots show the same state with a step set ("Switching to Private").
-- Not checked: a live agent turn in a packaged app, Private mode's night faces (same code path, other images).
+- The slow-provider screenshots show a later turn whose provider has sent nothing for 31 seconds.
+- Not checked: a live agent turn in a packaged app, Private mode's night faces (same code path, other images), and a screenshot of the covered-ant line (its markup is tested).
 
 ![Studio chat, desktop, light](https://raw.githubusercontent.com/pranit-garg/antseed/e3ca3f0dc8169bf60a16a1120a3a8452b6cca469/studio-chat-desktop-light.jpg)
 
@@ -83,6 +158,12 @@ No issue.
 
 ![Step beside the ant, chat pane, light and dark](https://raw.githubusercontent.com/pranit-garg/antseed/d3ffaee032bfe763f744c32926b11a21884f3398/studio-step-desktop.jpg)
 ![Step beside the ant, phone, light and dark](https://raw.githubusercontent.com/pranit-garg/antseed/d3ffaee032bfe763f744c32926b11a21884f3398/studio-step-phone.jpg)
+</details>
+
+<details><summary>The slow-provider note beside the ant, light and dark</summary>
+
+![Slow-provider note, chat pane, light and dark](https://raw.githubusercontent.com/pranit-garg/antseed/6770acef29ff646f49c31115d068a1902db71135/studio-slow-desktop.jpg)
+![Slow-provider note, phone, light and dark](https://raw.githubusercontent.com/pranit-garg/antseed/6770acef29ff646f49c31115d068a1902db71135/studio-slow-phone.jpg)
 </details>
 
 - [x] One problem only. No unrelated changes.
