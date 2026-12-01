@@ -4,11 +4,11 @@ Studio's project chat shows the agent at work twice. The chat it reuses draws th
 
 ## Change
 
-- `ChatView.tsx`: the embedded chat (Studio) no longer renders `WalkingAnt`. The main chat keeps it. While a Studio request runs, its status (a real step, like paying or switching mode, or the slow-provider note) shows on one muted line just above the box, to the ant's left, with no animation. The line is part of the layout above the box, below the draft's attachments and the funding note, so it never draws over the messages and stays in view while you scroll back. While something covers the ant (the draft's attachment warning, an open model or seller menu), the line says "Thinking..." when there is no status. `_box-ant.scss` holds the ant's position, which the line keeps clear. An approval card already says what the agent waits on, and an image request's placeholder what it does, so neither gets a line. Screen readers hear the status from the ant, so the line is hidden from them.
+- `ChatView.tsx`: the embedded chat (Studio) no longer renders `WalkingAnt`. The main chat keeps it. While a Studio request runs, its status (a real step, like paying or switching mode, or the slow-provider note) shows on one muted line just above the box, to the ant's left, with no animation. The line is part of the layout above the box, below the draft's attachments and the funding note, so it never draws over the messages and stays in view while you scroll back. While something covers the ant (the draft's attachment warning, an open model or seller menu), the line says "Thinking..." when there is no status. `_box-ant.scss` holds the ant's position, which the line keeps clear. An approval card already says what the agent waits on, and an image request's placeholder what it does, so neither gets a line. Screen readers hear the status from the ant, so the line is hidden from them. The line never takes more than one line of the messages' room: where the whole slow-provider note won't fit (Studio's chat pane is 340 to 480 px wide beside the editor), it shows the note's first sentence, "Still waiting on this provider.", by a container query on the line. Its tooltip always holds the whole status, and a status longer than the line ends in an ellipsis instead of wrapping.
 - `ChatBoxAnt.tsx`: a `thinksUntilDone` prop, set by the embedded chat. With it, the ant keeps its thinking face and motion for as long as the request runs, not only until the reply starts, and looks happy only when the request finishes with a reply, text or image. A stopped, failed or unfinished request (cut off, or stopped at the output limit) never makes it happy. A new request (a queued message sent as soon as the last reply finished) ends the happy face, and a request in flight comes before it, so the next turn shows its thinking at once. A running request also comes before the worried face, so a warning that doesn't stop it (an image left out for a text-only model) doesn't hide the work; a request that fails ends, so its worried face still shows. Waiting before the reply, picking a provider, the worried face on an error and the idle face at the end are unchanged. The main chat keeps its order and its happy face when the reply starts. `happyChange` and `pickFace` hold both rules as plain functions.
 - `ChatBoxAnt.tsx`: a `thinkingStatus` prop, set by the embedded chat to the request's status. While the ant thinks, screen readers hear it in place of "Antseed is thinking", as they did from the walking ant's status line, even while something hides the ant. The ant draws no text itself; the chat's line shows it. Image requests pass none, since their placeholder already says what they are doing, and so does the main chat, which still has the walking ant's status line.
 - `state.ts` and `controller.ts`: `chatReplyCompletionVersion` advances each time a request finishes with a reply in the open chat. The controller advances it where it commits a finished text reply or image, so stops, errors, replies finishing in another conversation and a reply with no answer leave it alone; the reply itself is still kept. It is never reset, and the ant only reacts to it advancing, so a version from before the ant appeared never makes it happy. A reply is an answer when its last agent turn has words, or it made media in any turn (an image, a file, a video, or media a tool shows). The controller notes where each turn starts (how many text blocks earlier turns wrote), so words from earlier turns, before or after their tool, narrate the work ("I will run the tests") and don't count; neither do reasoning or the agent's ordinary tool work. `hasAnswerContent` holds that rule in `chat-shared.ts` and reads the reply as committed (`commitAssistantMessage` now returns it). The media check and `getToolKind` it shares with `ChatBubble` moved there from `ChatBubble.tsx` unchanged.
-- `state.ts` and `controller.ts`: `chatProviderWaitStartedAt` says since when the open chat's request has waited on its provider for output: from each agent turn's start until that turn's first output (a non-blank text or reasoning delta, or a tool call). A text or reasoning block that opens empty is not output yet, so a provider that opens one and then stalls still gets the note. It starts with the first turn, so the send's own steps (a privacy switch, paying) never read as a slow provider. Each sending chat's turn is one record in the controller (its start, and whether it still waits on the provider), which also says which chats are sending. Studio uses it for the walking ant's 30-second note ("Still waiting on this provider. You can stop and try another model."), which now shows on Studio's status line. Since it counts only while the provider has sent nothing in the current turn, it doesn't show while the agent writes or runs a long tool. `thinking-status.ts` holds the note and its 30 seconds (both moved from `WalkingAnt.tsx`), `useProviderSlow`, and `formatThinkingStatus`, which the walking ant, the box ant and the status line share. Image requests skip it, as their placeholder covers the wait, as in the main chat.
+- `state.ts` and `controller.ts`: `chatProviderWaitStartedAt` says since when the open chat's request has waited on its provider for output: from each agent turn's start until that turn's first output (a non-blank text or reasoning delta, or a tool call). A text or reasoning block that opens empty is not output yet, so a provider that opens one and then stalls still gets the note. It starts with the first turn, so the send's own steps (a privacy switch, paying) never read as a slow provider. Each sending chat's turn is one record in the controller (its start, and whether it still waits on the provider), which also says which chats are sending. Studio uses it for the walking ant's 30-second note ("Still waiting on this provider. You can stop and try another model."), which now shows on Studio's status line. Since it counts only while the provider has sent nothing in the current turn, it doesn't show while the agent writes or runs a long tool. `thinking-status.ts` holds the note, its first sentence alone (`SLOW_SHORT_MESSAGE`) and its 30 seconds (the note and the 30 seconds moved from `WalkingAnt.tsx`), `useProviderSlow`, and `formatThinkingStatus`, which the walking ant, the box ant and the status line share. Image requests skip it, as their placeholder covers the wait, as in the main chat.
 - `streaming-run.ts`, `preload.cts`, `bridge.ts` and `shared/chat-gateway-types.ts`: a reply cut off by a dropped connection, or stopped at the model's output limit, is still kept, as before, but its stream-done event now says it is unfinished (`unfinished: 'cut_off'`, followed by the network error, or `unfinished: 'length'`), and the controller does not count it as finished. `classifyReplyEndCandidate` in `stream-stop.ts` holds that rule and reads it from the reply itself (it takes in the old `isReplyCutOff`). A cut-off stays a candidate until the run checks that the stream did not reach its end, and only then goes into the event and the notice. The event's payload is one shared type, `ChatAiStreamDonePayload`, which the producer is checked against; the channel is unchanged.
 
 Left out on purpose: the main chat's walking ant (brought back on purpose in an earlier change), and in Studio the waiting lines and their running timer. The Stop button stays.
@@ -22,7 +22,7 @@ No issue.
 
 ## Evidence
 
-- Tests: `ChatBoxAnt.test.tsx`, `ChatView.test.tsx`, `chat-shared.test.ts` and `thinking-status.test.tsx` (all new), eleven new tests in `controller-chat.test.ts`, and `reply-cut-off.test.ts` now tests `classifyReplyEndCandidate`. Twenty-seven of the renderer tests fail on `main` and pass here (the before run below leaves out `thinking-status.test.tsx`, whose module is new). `happyChange`, `pickFace`, `hasAnswerContent` and `classifyReplyEndCandidate` are new, so their tests fail on `main` by not existing; the main-chat ones guard that the main chat's ant is unchanged. The cut-off, output-limit, reasoning-only and narration tests also fail on the commits before their fixes (`expected 1 to be +0`), the image test on the commit before its own (`expected +0 to be 1`), and the provider-wait, words-after-a-tool, attachment, funding-note, empty-block and status-line tests on the commits before theirs.
+- Tests: `ChatBoxAnt.test.tsx`, `ChatView.test.tsx`, `chat-shared.test.ts` and `thinking-status.test.tsx` (all new), eleven new tests in `controller-chat.test.ts`, and `reply-cut-off.test.ts` now tests `classifyReplyEndCandidate`. Twenty-eight of the renderer tests fail on `main` and pass here (the before run below leaves out `thinking-status.test.tsx`, whose module is new). `happyChange`, `pickFace`, `hasAnswerContent` and `classifyReplyEndCandidate` are new, so their tests fail on `main` by not existing; the main-chat ones guard that the main chat's ant is unchanged. The cut-off, output-limit, reasoning-only and narration tests also fail on the commits before their fixes (`expected 1 to be +0`), the image test on the commit before its own (`expected +0 to be 1`), and the provider-wait, words-after-a-tool, attachment, funding-note, empty-block, status-line and one-line tests on the commits before theirs.
 - Before (this branch's tests against `main`'s code):
 
 ```
@@ -50,15 +50,17 @@ No issue.
      → hasAnswerContent is not a function
    × reasoning, blank words, earlier turns' words and the agent's ordinary tool work are not an answer
      → hasAnswerContent is not a function
- ❯ ui/components/views/ChatView.test.tsx (9 tests | 5 failed)
+ ❯ ui/components/views/ChatView.test.tsx (10 tests | 6 failed)
    × shows the Studio agent at work on the ant above the box, without the walking ant
      → expected '<link rel="preload" as="image" href="…' not to contain 'class="_container_29a46e"'
    × shows the request's step on one line just above the box, outside the messages, and the ant announces it
      → expected -1 to be greater than -1
    × shows the slow-provider note on that line once the provider has sent nothing for a while
      → expected '<link rel="preload" as="image" href="…' to contain '<p class="_chatStatusLine_621664" ari…'
+   × keeps the slow-provider note to one line in a narrow pane: its first sentence, with the whole note as its tooltip and announced
+     → expected '<link rel="preload" as="image" href="…' to contain '<span class="_chatStatusShort_621664"…'
    × keeps that line between the box and the draft's attachments or the funding note
-     → expected -1 to be greater than 4438
+     → expected -1 to be greater than 4423
    × says the Studio agent is still at work on that line when a warning covers the ant
      → expected '<link rel="preload" as="image" href="…' to contain '<p class="_chatStatusLine_621664" ari…'
  ❯ modules/chat/controller-chat.test.ts (61 tests | 11 failed)
@@ -84,7 +86,7 @@ No issue.
      → expected undefined to deeply equal Any<Number>
    × chat controller > counts a finished image in the open chat as a reply, and not a stopped or failed one
      → expected undefined to be +0 // Object.is equality
-      Tests  27 failed | 57 passed (84)
+      Tests  28 failed | 57 passed (85)
 ```
 
 - After (this branch):
@@ -121,6 +123,7 @@ No issue.
  ✓ ui/components/views/ChatView.test.tsx > shows the Studio agent at work on the ant above the box, without the walking ant
  ✓ ui/components/views/ChatView.test.tsx > shows the request's step on one line just above the box, outside the messages, and the ant announces it
  ✓ ui/components/views/ChatView.test.tsx > shows the slow-provider note on that line once the provider has sent nothing for a while
+ ✓ ui/components/views/ChatView.test.tsx > keeps the slow-provider note to one line in a narrow pane: its first sentence, with the whole note as its tooltip and announced
  ✓ ui/components/views/ChatView.test.tsx > keeps that line between the box and the draft's attachments or the funding note
  ✓ ui/components/views/ChatView.test.tsx > says the Studio agent is still at work on that line when a warning covers the ant
  ✓ ui/components/views/ChatView.test.tsx > adds no line while an image request's placeholder says what it does
@@ -128,12 +131,28 @@ No issue.
  ✓ ui/components/views/ChatView.test.tsx > adds no line while an approval card says what the agent waits on
  ✓ ui/components/views/ChatView.test.tsx > adds no line in the main chat, which keeps its walking ant
  Test Files  5 passed (5)
-      Tests  87 passed (87)
+      Tests  88 passed (88)
 ```
 
-- Also run on this head: `pnpm --filter @antseed/desktop typecheck:renderer`, `test:renderer` (64 files, 436 tests pass), `build:main` and the main-process tests (602 tests, none fail). The main-process tests ran as a normal user: two `agent-skills` tests that rely on a read-only file fail when run as root, on `main` too.
+- Also run on this head: `pnpm --filter @antseed/desktop typecheck:renderer`, `test:renderer` (64 files, 437 tests pass), `build:main` and the main-process tests (602 tests, none fail). The main-process tests ran as a normal user: two `agent-skills` tests that rely on a read-only file fail when run as root, on `main` too.
 - Screenshots: the real `ChatView` in Studio's split pane, built with Vite from `main` and from this branch, with the same mid-turn state (the reply has started and a tool is running), taken 3 seconds in. Desktop at 1280 wide (chat pane cropped) and phone at 430 wide, light and dark. The step screenshots show the same state with a step set ("Switching to Private").
-- The slow-provider screenshots show a later turn whose provider has sent nothing for 31 seconds.
+- The slow-provider screenshots show a later turn whose provider has sent nothing for 31 seconds: the chat pane at 480 and 390 wide, at 340 (Studio's narrowest pane) and at 600 (the chat below the editor in a narrow window), where the whole note fits.
+- Layout check in Chromium, same build, Geist loaded, the chat pane at each width: the status line's rendered lines, the text shown, whether its text ends left of the ant, and its tooltip. The longest step label is "Received 402 Payment Required".
+
+```
+slow note | pane 340px | 1 line | "Still waiting on this provider." | clear of ant: true | tooltip: "Still waiting on this provider. You can stop and try another model."
+slow note | pane 400px | 1 line | "Still waiting on this provider." | clear of ant: true | tooltip: "Still waiting on this provider. You can stop and try another model."
+slow note | pane 480px | 1 line | "Still waiting on this provider." | clear of ant: true | tooltip: "Still waiting on this provider. You can stop and try another model."
+slow note | pane 520px | 1 line | "Still waiting on this provider." | clear of ant: true | tooltip: "Still waiting on this provider. You can stop and try another model."
+slow note | pane 560px | 1 line | "Still waiting on this provider. You can stop and try another model." | clear of ant: true | tooltip: "Still waiting on this provider. You can stop and try another model."
+slow note | pane 760px | 1 line | "Still waiting on this provider. You can stop and try another model." | clear of ant: true | tooltip: "Still waiting on this provider. You can stop and try another model."
+longest step | pane 340px | 1 line | "Received 402 Payment Required..." | clear of ant: true | tooltip: "Received 402 Payment Required..."
+longest step | pane 400px | 1 line | "Received 402 Payment Required..." | clear of ant: true | tooltip: "Received 402 Payment Required..."
+longest step | pane 480px | 1 line | "Received 402 Payment Required..." | clear of ant: true | tooltip: "Received 402 Payment Required..."
+longest step | pane 520px | 1 line | "Received 402 Payment Required..." | clear of ant: true | tooltip: "Received 402 Payment Required..."
+longest step | pane 560px | 1 line | "Received 402 Payment Required..." | clear of ant: true | tooltip: "Received 402 Payment Required..."
+longest step | pane 760px | 1 line | "Received 402 Payment Required..." | clear of ant: true | tooltip: "Received 402 Payment Required..."
+```
 - The covered-status screenshots show the same slow turn while the funding note sits above the box (made-up credits, all in use), and the status line stays between it and the box.
 - Not checked: a live agent turn in a packaged app, and Private mode's night faces (same code path, other images).
 
@@ -152,20 +171,22 @@ No issue.
 
 <details><summary>The request's step beside the ant, light and dark</summary>
 
-![Step beside the ant, chat pane, light and dark](https://raw.githubusercontent.com/pranit-garg/antseed/d3ffaee032bfe763f744c32926b11a21884f3398/studio-step-desktop.jpg)
-![Step beside the ant, phone, light and dark](https://raw.githubusercontent.com/pranit-garg/antseed/d3ffaee032bfe763f744c32926b11a21884f3398/studio-step-phone.jpg)
+![Step beside the ant, chat pane, light and dark](https://raw.githubusercontent.com/pranit-garg/antseed/17f59292c1e52367398041293c3ba53db172bb66/studio-step-desktop.jpg)
+![Step beside the ant, phone, light and dark](https://raw.githubusercontent.com/pranit-garg/antseed/17f59292c1e52367398041293c3ba53db172bb66/studio-step-phone.jpg)
 </details>
 
 <details><summary>The slow-provider note beside the ant, light and dark</summary>
 
-![Slow-provider note, chat pane, light and dark](https://raw.githubusercontent.com/pranit-garg/antseed/6770acef29ff646f49c31115d068a1902db71135/studio-slow-desktop.jpg)
-![Slow-provider note, phone, light and dark](https://raw.githubusercontent.com/pranit-garg/antseed/6770acef29ff646f49c31115d068a1902db71135/studio-slow-phone.jpg)
+![Slow-provider note, chat pane, light and dark](https://raw.githubusercontent.com/pranit-garg/antseed/17f59292c1e52367398041293c3ba53db172bb66/studio-slow-desktop.jpg)
+![Slow-provider note, phone, light and dark](https://raw.githubusercontent.com/pranit-garg/antseed/17f59292c1e52367398041293c3ba53db172bb66/studio-slow-phone.jpg)
+![Slow-provider note, narrowest chat pane (340 px), light and dark](https://raw.githubusercontent.com/pranit-garg/antseed/17f59292c1e52367398041293c3ba53db172bb66/studio-slow-narrow.jpg)
+![Slow-provider note, wide chat pane (600 px), light and dark](https://raw.githubusercontent.com/pranit-garg/antseed/17f59292c1e52367398041293c3ba53db172bb66/studio-slow-wide.jpg)
 </details>
 
 <details><summary>The status just above the box while the funding note covers it, light and dark</summary>
 
-![Covered status above the box, chat pane, light and dark](https://raw.githubusercontent.com/pranit-garg/antseed/121c0e0f77f6fd5282738f8d12bb56eba6c68c37/studio-covered-desktop.jpg)
-![Covered status above the box, phone, light and dark](https://raw.githubusercontent.com/pranit-garg/antseed/121c0e0f77f6fd5282738f8d12bb56eba6c68c37/studio-covered-phone.jpg)
+![Covered status above the box, chat pane, light and dark](https://raw.githubusercontent.com/pranit-garg/antseed/17f59292c1e52367398041293c3ba53db172bb66/studio-covered-desktop.jpg)
+![Covered status above the box, phone, light and dark](https://raw.githubusercontent.com/pranit-garg/antseed/17f59292c1e52367398041293c3ba53db172bb66/studio-covered-phone.jpg)
 </details>
 
 - [x] One problem only. No unrelated changes.
