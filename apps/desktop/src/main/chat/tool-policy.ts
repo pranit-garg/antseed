@@ -17,12 +17,16 @@ type BashPermissionClass = {
  * request can lower. A request can't raise it: the renderer's value may come
  * from another chat that was on screen when a held send went out.
  */
+const MODE_RANK: Record<ChatPermissionMode, number> = { manual: 0, auto: 1, full: 2 };
+
 export function effectivePermissionMode(saved: ChatPermissionMode, requested: ChatPermissionMode | null): ChatPermissionMode {
-  return requested === 'manual' ? 'manual' : saved;
+  if (!requested) return saved;
+  return MODE_RANK[requested] < MODE_RANK[saved] ? requested : saved;
 }
 
+/** Whether a call goes through the approval step. In Auto it does, and Auto then lets the safe ones through. */
 export function requiresToolApproval(mode: ChatPermissionMode, toolName: string): boolean {
-  return mode === 'manual' && RISKY_TOOLS.has(toolName);
+  return mode !== 'full' && RISKY_TOOLS.has(toolName);
 }
 
 export function isToolPermissionAutoAllowed(permissionKey: string): boolean {
@@ -88,7 +92,7 @@ function hasUnsafeShellComposition(command: string): boolean {
 // silent `bash:read` auto-allow (awk `system()`/`getline`, sed `e`/`w`
 // commands and flags, sed `-f` script-from-file, find `-exec*`/`-ok*`, and
 // find `-fprint*`/`-fls` arbitrary file write).
-function isReadOnlySegment(segment: string): boolean {
+export function isReadOnlySegment(segment: string): boolean {
   const word = firstShellWord(segment);
   return READ_ONLY_SHELL_COMMANDS.has(word)
     && !hasShellWriteOperator(segment)

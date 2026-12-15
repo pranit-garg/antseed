@@ -1,9 +1,10 @@
 import { useRef, useEffect, useLayoutEffect, useState, useCallback, useMemo, useId } from 'react';
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { Logo } from '@antseed/ui';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Add01Icon,
+  ArrowDown01Icon,
   ArrowUp02Icon,
   ArrowRight01Icon,
   ArrowDown02Icon,
@@ -13,7 +14,8 @@ import {
   Mic01Icon,
   Search01Icon,
   SecurityWarningIcon,
-  Shield01Icon
+  Shield01Icon,
+  Tick02Icon
 } from '@hugeicons/core-free-icons';
 import { findChatModel, fundsNoticeAction, pickerChatModels } from '../../../modules/chat/models';
 import { modelAcceptsImages } from '../../../../shared/pinned-model.js';
@@ -23,7 +25,8 @@ import { useRetainedState } from '../../hooks/useRetainedState';
 import { ChatBubble } from '../chat/ChatBubble';
 import { isImageRequestPhase } from '../chat/chat-shared';
 import { hasSearchPhraseMatch, isToolResultOnlyMessage } from '../chat/chat-utils.js';
-import { WalkingAnt } from '../chat/WalkingAnt';
+import { AntSpeech, AntStatusLine, WalkingAnt } from '../chat/WalkingAnt';
+import { ANT_PHRASES, STUDIO_PHRASES, STUDIO_PLANNING_PHRASES } from '../chat/thinking-phrases';
 import { SLOW_MESSAGE, SLOW_SHORT_MESSAGE, formatThinkingStatus, useProviderSlow } from '../chat/thinking-status';
 import { ImageGenerationPlaceholder } from '../chat/ImageGenerationPlaceholder';
 import { ToolApprovalCard } from '../chat/ToolApprovalCard';
@@ -46,7 +49,13 @@ import { homeProgress, useHomeProgress } from '../../../modules/app/home-progres
 import { gatewayResource } from '../../../modules/app/vpr-resources';
 import { useCachedResource } from '../../../modules/app/cached-resource';
 import styles from './ChatView.module.scss';
+import { studioNext, studioNextAny } from '../studio/next/flags';
+import { studioCardBlock, studioCardThreads, studioMessageCards, withStudioCardScope, type StudioCardScope } from '../studio/next/cardScope';
+import { getUiStateRef } from '../../../core/store';
 import bubbleStyles from '../chat/ChatBubble.module.scss';
+import { splitPinnedModel } from '../../../../shared/pinned-model.js';
+import { useStudioChatChips } from '../studio/next/chatChips';
+import { replyRouteTitle, replySource } from '../chat/clipRequest';
 import { usePrivateMode, modelsForPrivacy } from '../../hooks/usePrivateMode';
 
 const MAX_INPUT_HEIGHT = 220;
@@ -62,19 +71,103 @@ const NEAR_BOTTOM_PX = 40;
 const PERMISSION_MODES: Array<{
   value: ChatPermissionMode;
   label: string;
+  /** Studio's narrow chat, test builds: the label when the pickers would not fit on one row. */
+  short: string;
   tone: 'safe' | 'risk';
+  /** Test builds: one line under the label. */
+  hint: string;
+  /** Shown only in a test build with the Auto flag on. */
+  test?: boolean;
 }> = [
   {
     value: 'manual',
     label: 'Ask first',
+    short: 'Ask first',
     tone: 'safe',
+    hint: 'Asks before every command or file change.',
+  },
+  {
+    value: 'auto',
+    label: 'Auto access',
+    short: 'Auto',
+    tone: 'safe',
+    hint: 'Reads, checks prices and saves in this project on its own. Asks before spending without your yes, other websites or files elsewhere.',
+    test: true,
   },
   {
     value: 'full',
     label: 'Full access',
+    short: 'Full',
     tone: 'risk',
+    hint: 'Never asks. Can spend, run anything and change any file.',
   },
 ];
+
+/** Test builds with Auto access: "Full access" is named for what it does, and Studio takes it as a yes to spending too. */
+const BYPASS_MODE = {
+  label: 'Bypass permissions',
+  short: 'Bypass',
+  hint: 'Never asks, spending included. Each paid step still shows its price, up to $5 a clip.',
+} as const;
+
+type AccessMode = (typeof PERMISSION_MODES)[number];
+
+/** 11 Dec design: each mode says in one line what it asks before. */
+const DESIGN_ACCESS_WORDS: Partial<Record<ChatPermissionMode, { label: string; short: string; hint: string }>> = {
+  manual: {
+    label: 'Ask first',
+    short: 'Ask first',
+    hint: 'Asks before each command, file change and paid step.',
+  },
+  auto: {
+    label: 'Auto',
+    short: 'Auto',
+    hint: 'Works inside this project on its own. Asks before spending, opening websites or touching other files.',
+  },
+  full: {
+    label: 'Bypass permissions',
+    short: 'Bypass',
+    hint: 'Never asks, spending included. Every price still shows in the chat. Stops at $5 per video.',
+  },
+};
+
+/**
+ * The access modes as the menu words them. The design wording for Auto and Bypass needs the Auto switch too:
+ * without it there is no Auto mode and "Full access" is not capped.
+ */
+export function accessModes(autoAccess: boolean, design: boolean): AccessMode[] {
+  return PERMISSION_MODES.map((mode) => {
+    const base: AccessMode = autoAccess && mode.value === 'full' ? { ...mode, ...BYPASS_MODE } : mode;
+    if (!design || (mode.value !== 'manual' && !autoAccess)) return base;
+    const words = DESIGN_ACCESS_WORDS[mode.value];
+    return words ? { ...base, ...words } : base;
+  });
+}
+
+const BYPASS_CONFIRMED_KEY = 'antseed.studio.bypassConfirmed';
+
+function bypassConfirmed(): boolean {
+  try {
+    return window.localStorage.getItem(BYPASS_CONFIRMED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function rememberBypassConfirmed(): void {
+  try {
+    window.localStorage.setItem(BYPASS_CONFIRMED_KEY, '1');
+  } catch {
+    // Storage off: the confirm shows again next time.
+  }
+}
+
+/** A line of text with its money amounts set in the mono face. */
+function withMonoMoney(text: string, className: string | undefined): ReactNode[] {
+  return text.split(/(\$\d+(?:\.\d\d)?)/).map((part, index) => (
+    index % 2 === 1 ? <span key={index} className={className}>{part}</span> : part
+  ));
+}
 
 function isNearScrollBottom(el: HTMLElement): boolean {
   return el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM_PX;
@@ -307,6 +400,8 @@ export function ChatView({ onSelectView, embedded = false, emptyHint, context = 
   const isUserScrolledUp = useRef(false);
   const isDragging = useRef(false);
   const permissionMenuRef = useRef<HTMLDivElement>(null);
+  // 11 Dec design: the first switch to Bypass asks once, inside the access menu.
+  const [bypassConfirm, setBypassConfirm] = useState(false);
   const visibleMessages = useMemo(() => {
     const msgs = Array.isArray(snap.chatMessages) ? (snap.chatMessages as ChatMessage[]) : [];
     return buildDisplayMessages(msgs).filter((msg) => !isToolResultOnlyMessage(msg));
@@ -927,11 +1022,90 @@ export function ChatView({ onSelectView, embedded = false, emptyHint, context = 
     visibleMessages.length === 0 &&
     !snap.chatStreamingMessage;
   const showScrollToLatest = !showWelcome && !isNearBottom;
-  const selectedPermissionMode = PERMISSION_MODES.find((mode) => mode.value === snap.chatPermissionMode) ?? PERMISSION_MODES[1];
+  const autoAccess = studioNext('auto');
+  const design = studioNext('design');
+  const permissionModes = accessModes(autoAccess, design);
+  const selectedPermissionMode = permissionModes.find((mode) => mode.value === snap.chatPermissionMode) ?? permissionModes[0]!;
+  const menuPermissionModes = permissionModes.filter((mode) => !mode.test || autoAccess);
   const activeConversationIsSending = snap.chatActiveConversation
     ? snap.chatSendingConversationIds.includes(snap.chatActiveConversation)
     : snap.chatSending;
   const permissionModeLocked = activeConversationIsSending || activeToolApprovalRequests.length > 0;
+
+  // Test builds: what a quote or plan card can know about the chat around it, and how its buttons answer.
+  const cardsOn = studioNextAny();
+  const quoteCards = studioNext('quote');
+  const planCards = studioNext('plan');
+  const cardConversation = snap.chatActiveConversation;
+  const cardBlock = studioCardBlock(snap);
+  const cardBypass = autoAccess && snap.chatPermissionMode === 'full';
+  // Studio's chat with the 11 Dec design: quiet reply lines, clip request rows and next-step chips.
+  const listDesign = embedded && studioNext('design');
+  const publishedChips = useStudioChatChips();
+  const nextChips = listDesign && !showWelcome && cardBlock === null && activeToolApprovalRequests.length === 0 && inputValue.trim() === ''
+    ? publishedChips.slice(0, 3)
+    : [];
+  const replyLine = (message: ChatMessage): { source: string | null; title: string | null } => {
+    const text = (value: unknown): string | null => (typeof value === 'string' && value.trim() ? value.trim() : null);
+    const modelId = (value: unknown): string | null => {
+      const raw = text(value);
+      return raw ? splitPinnedModel(raw).modelId : null;
+    };
+    // The model's name as the picker shows it; an id the list does not know is left out, not shown raw.
+    const nameOf = (id: string | null): string | null => {
+      if (!id) return null;
+      const label: unknown = findChatModel(snap.chatModels, id)?.label;
+      return text(label);
+    };
+    const asked = modelId(message.meta?.service);
+    const served = modelId(message.meta?.servedModel);
+    return {
+      source: replySource(nameOf(served) ?? nameOf(asked), text(message.meta?.peerName)),
+      title: replyRouteTitle(asked, served),
+    };
+  };
+  const sendCardAnswer = useCallback((text: string): boolean => {
+    // The chat as it is at the click, not as it was when the card was drawn.
+    const now = getUiStateRef();
+    if (now.chatActiveConversation !== cardConversation || studioCardBlock(now) !== null) return false;
+    void actions.sendMessage(text);
+    return true;
+  }, [actions, cardConversation]);
+  const cardThreads = useMemo(
+    () => (cardsOn ? studioCardThreads(keyedVisibleMessages, { quote: quoteCards, plan: planCards }) : null),
+    [cardsOn, keyedVisibleMessages, quoteCards, planCards],
+  );
+  const streamingCards = useMemo(
+    () => (cardsOn ? studioMessageCards(snap.chatStreamingMessage, { quote: quoteCards, plan: planCards }) : []),
+    [cardsOn, snap.chatStreamingMessage, quoteCards, planCards],
+  );
+  const streamingHasCard = streamingCards.length > 0;
+  const cardScopes = useMemo(() => {
+    if (!cardThreads) return null;
+    const scopes = new Map<string, StudioCardScope>();
+    cardThreads.forEach((thread, key) => {
+      scopes.set(key, {
+        id: `${cardConversation ?? 'new'}:${key}`,
+        streaming: thread.streaming,
+        reply: thread.reply,
+        replyAt: thread.replyAt ?? null,
+        paidBefore: thread.paidBefore ?? [],
+        // The message the agent is writing now comes after every message in the list.
+        newerCard: thread.newerCard || streamingHasCard,
+        cards: thread.cards,
+        bypass: cardBypass,
+        blocked: cardBlock,
+        send: sendCardAnswer,
+      });
+    });
+    return scopes;
+  }, [cardThreads, cardConversation, streamingHasCard, cardBypass, cardBlock, sendCardAnswer]);
+  const streamingCardScope = useMemo<StudioCardScope | null>(
+    () => (cardsOn
+      ? { id: `${cardConversation ?? 'new'}:streaming`, streaming: true, reply: null, replyAt: null, newerCard: false, cards: streamingCards, paidBefore: [], bypass: cardBypass, blocked: cardBlock, send: sendCardAnswer }
+      : null),
+    [cardsOn, cardConversation, streamingCards, cardBypass, cardBlock, sendCardAnswer],
+  );
 
   useEffect(() => {
     if (permissionModeLocked) setPermissionMenuOpen(false);
@@ -943,13 +1117,22 @@ export function ChatView({ onSelectView, embedded = false, emptyHint, context = 
     activeConversationIsSending
   );
   const imageRequestInProgress = showThinkingIndicator && isImageRequestPhase(snap.chatThinkingPhase);
+  // Test build: the big ant over the chat box shows the thinking line, so there is one ant, not two.
+  const oneAnt = studioNextAny();
+  // Test builds: Studio's chat keeps access, model and seller on one row (the seller shrinks to its icon).
+  const oneRow = embedded && studioNextAny();
+  // Test build, 11 Dec design: Studio's chat gives the ant its own line above the message box, and Stop takes Send's place.
+  // The design switch is read once, above, next to the access modes.
+  const antLineOn = design && embedded;
+  const waitingOnYou = activeToolApprovalRequests.length > 0;
   const obscuredByComposer = Boolean(attachmentWarning) || modelMenuOpen || sellerMenuOpen;
   const boxAntHidden = Boolean(activeToolApprovalRequest) || obscuredByComposer;
   // Studio has no walking ant, so its box ant announces the request's status:
   // a real step, or the slow-provider note. A fresh step comes first, since
   // the request is still on the buyer's side (paying) and the provider not yet
   // to blame. An image request's placeholder already says what it is doing.
-  const usesBoxAntStatus = embedded && !imageRequestInProgress;
+  // Studio beta test builds show their own ant line or speech bubble instead.
+  const usesBoxAntStatus = embedded && !imageRequestInProgress && !oneAnt;
   const studioPhase = usesBoxAntStatus ? snap.chatThinkingPhase : null;
   const providerSlow = useProviderSlow(usesBoxAntStatus ? snap.chatProviderWaitStartedAt : null);
   const showsSlowNote = providerSlow && studioPhase === null;
@@ -966,6 +1149,13 @@ export function ChatView({ onSelectView, embedded = false, emptyHint, context = 
   const chatComposerDisabled = noModelAvailable;
   const chatSendDisabled = chatComposerDisabled
     || (imageMode ? snap.chatSendDisabled || inputValue.trim().length === 0 : snap.chatSendDisabled && attachedFiles.length === 0);
+  const sendDisabledWhy = !antLineOn || !chatSendDisabled
+    ? undefined
+    : noModelAvailable
+      ? 'Choose a model first'
+      : imageMode && inputValue.trim().length === 0
+        ? 'Describe the picture first'
+        : 'Type a message first';
 
   const studioFolder = useMemo(() => {
     const open = (snap.chatConversations as Array<{ id?: string; studioProjectId?: string; workspacePath?: string }>)
@@ -1127,6 +1317,7 @@ export function ChatView({ onSelectView, embedded = false, emptyHint, context = 
               keyedVisibleMessages.map(({ message: msg, key }) => {
                 const isSearchMatch = messageSearchResults.includes(key);
                 const isActiveSearchMatch = activeSearchResultKey === key;
+                const reply = listDesign && msg.role === 'assistant' ? replyLine(msg) : null;
                 return (
                   <div
                     key={key}
@@ -1135,14 +1326,19 @@ export function ChatView({ onSelectView, embedded = false, emptyHint, context = 
                       else messageRefs.current.delete(key);
                     }}
                   >
-                    <ChatBubble
-                      message={msg}
-                      onOpenPreview={openPreview}
-                      conversationId={snap.chatActiveConversation || undefined}
-                      searchQuery={isSearchMatch ? messageSearchQuery : undefined}
-                      searchActive={isActiveSearchMatch}
-                      quietWork={embedded}
-                    />
+                    {withStudioCardScope(cardScopes?.get(key) ?? null, (
+                      <ChatBubble
+                        message={msg}
+                        onOpenPreview={openPreview}
+                        conversationId={snap.chatActiveConversation || undefined}
+                        searchQuery={isSearchMatch ? messageSearchQuery : undefined}
+                        searchActive={isActiveSearchMatch}
+                        quietWork={embedded}
+                        studioDesign={listDesign}
+                        replySource={reply?.source ?? null}
+                        replyTitle={reply?.title ?? null}
+                      />
+                    ))}
                     {privacyLines.has(key) ? (
                       <PrivacyDivider
                         mode={privacyLines.get(key)!.mode}
@@ -1154,7 +1350,7 @@ export function ChatView({ onSelectView, embedded = false, emptyHint, context = 
                 );
               })
             )}
-            {snap.chatStreamingMessage ? (
+            {snap.chatStreamingMessage ? withStudioCardScope(streamingCardScope, (
               <ChatBubble
                 key={`streaming:${snap.chatActiveConversation || 'new'}`}
                 message={snap.chatStreamingMessage as ChatMessage}
@@ -1163,12 +1359,16 @@ export function ChatView({ onSelectView, embedded = false, emptyHint, context = 
                 conversationId={snap.chatActiveConversation || undefined}
                 quietWork={embedded}
               />
-            ) : null}
+            )) : null}
             {imageRequestInProgress ? (
               <ImageGenerationPlaceholder editing={snap.chatThinkingPhase === 'Editing image'} />
-            ) : showThinkingIndicator && !embedded ? (
+            ) : showThinkingIndicator && !embedded && !oneAnt ? (
               // Studio's chat shows the work on the ant above the box instead (thinksUntilDone below).
-              <WalkingAnt phaseLabel={snap.chatThinkingPhase} startedAt={snap.chatThinkingStartedAt} />
+              <WalkingAnt
+                phaseLabel={autoAccess && activeToolApprovalRequests.length > 0 ? 'Waiting for your OK below' : snap.chatThinkingPhase}
+                startedAt={snap.chatThinkingStartedAt}
+                waitingOnYou={autoAccess && activeToolApprovalRequests.length > 0}
+              />
             ) : null}
             {snap.chatError && <ChatNote>{snap.chatError}</ChatNote>}
             {/* The welcome screen's privacy note shows a failed switch; an open chat shows it here. */}
@@ -1191,6 +1391,27 @@ export function ChatView({ onSelectView, embedded = false, emptyHint, context = 
             )}
             {attachmentError && <ChatNote>{attachmentError}</ChatNote>}
             {voiceError && <ChatNote>{voiceError}</ChatNote>}
+            {nextChips.length > 0 ? (
+              <div className={styles.nextChips} role="group" aria-label="Next steps">
+                {nextChips.map((chip) => (
+                  <button
+                    key={chip.label}
+                    type="button"
+                    className={styles.nextChip}
+                    onClick={() => {
+                      // Fills the message box; the user sends it.
+                      setInputValue(chip.text);
+                      requestAnimationFrame(() => {
+                        handleInput();
+                        inputRef.current?.focus();
+                      });
+                    }}
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
             {activePendingQueue.map((item) => (
               <div
                 key={`pending-${item.id}`}
@@ -1246,7 +1467,7 @@ export function ChatView({ onSelectView, embedded = false, emptyHint, context = 
             </button>
           ) : null}
 
-          <div className={styles.chatInputArea}>
+          <div className={`${styles.chatInputArea}${antLineOn ? ` ${styles.chatInputAreaDesign}` : ''}`}>
             {attachmentWarning && <div className={styles.chatWarning}>{attachmentWarning}</div>}
             {/* This device's wallet doesn't pay for a remote gateway. */}
             {gatewayMode !== 'remote' && dismissedFundingKey !== fundingKey ? (
@@ -1330,6 +1551,18 @@ export function ChatView({ onSelectView, embedded = false, emptyHint, context = 
               </p>
             ) : null}
 
+            {antLineOn ? (
+              <div className={styles.statusStrip}>
+                {waitingOnYou || (showThinkingIndicator && !imageRequestInProgress) ? (
+                  <AntStatusLine
+                    phaseLabel={snap.chatThinkingPhase}
+                    startedAt={snap.chatThinkingStartedAt}
+                    waitingOnYou={waitingOnYou}
+                    phrases={STUDIO_PLANNING_PHRASES}
+                  />
+                ) : null}
+              </div>
+            ) : null}
             <div className={styles.chatInputRow} data-composer>
               <ChatBoxAnt
                 typing={inputValue.length > 0}
@@ -1337,10 +1570,16 @@ export function ChatView({ onSelectView, embedded = false, emptyHint, context = 
                 answering={Boolean(snap.chatStreamingMessage)}
                 error={snap.chatError ?? snap.chatFundsNotice?.message ?? null}
                 privateMode={privateMode}
-                hidden={boxAntHidden}
+                hidden={antLineOn ? modelMenuOpen || sellerMenuOpen : boxAntHidden}
                 thinksUntilDone={embedded}
                 thinkingStatus={antStatus}
                 replyCompletionVersion={snap.chatReplyCompletionVersion}
+                working={oneAnt && showThinkingIndicator}
+                compact={antLineOn}
+                resting={antLineOn && waitingOnYou}
+                speech={oneAnt && !antLineOn && showThinkingIndicator && !imageRequestInProgress ? (
+                  <AntSpeech phaseLabel={snap.chatThinkingPhase} startedAt={snap.chatThinkingStartedAt} phrases={embedded ? STUDIO_PHRASES : ANT_PHRASES} />
+                ) : null}
               />
               <input
                 ref={fileInputRef}
@@ -1357,7 +1596,9 @@ export function ChatView({ onSelectView, embedded = false, emptyHint, context = 
                   {context.thumbnail ? <img className={styles.chatContextThumb} src={context.thumbnail} alt="" /> : null}
                   <span className={styles.chatContextLabel}>{context.label}</span>
                   {onClearContext ? (
-                    <button type="button" className={styles.chatContextRemove} onClick={onClearContext} aria-label={`Stop sending ${context.label} with the message`}>×</button>
+                    <button type="button" className={styles.chatContextRemove} onClick={onClearContext} aria-label={`Stop sending ${context.label} with the message`}>
+                      {antLineOn ? <HugeiconsIcon icon={Cancel01Icon} size={16} strokeWidth={1.5} /> : '×'}
+                    </button>
                   ) : null}
                 </div>
               ) : null}
@@ -1372,10 +1613,14 @@ export function ChatView({ onSelectView, embedded = false, emptyHint, context = 
                     : voiceState === 'transcribing'
                       ? 'Transcribing locally…'
                       : snap.chatInputDisabled
-                        ? 'Type your next message — it will send when the current response finishes…'
+                        ? (antLineOn ? 'Add a note for when it finishes' : embedded ? 'Type your next message' : 'Type your next message — it will send when the current response finishes…')
                         : imageMode
                           ? 'Describe the image you want to create…'
-                          : 'Type a message... (Shift+Enter for newline)'
+                          : antLineOn
+                            ? 'Ask for a shot, a clip or a change'
+                            : listDesign
+                            ? 'Ask for a shot, a clip or a change'
+                            : 'Type a message... (Shift+Enter for newline)'
                 }
                 rows={1}
                 value={inputValue}
@@ -1389,7 +1634,7 @@ export function ChatView({ onSelectView, embedded = false, emptyHint, context = 
                 <div className={styles.chatInputActionsLeft}>
                   <button
                     className={`${styles.chatAttachBtn} ${supportsMultimodal ? '' : styles.chatAttachBtnLimited}`}
-                    title={imageMode ? 'Image generation currently accepts a text prompt only' : supportsMultimodal ? 'Attach files' : "Attach files (images unavailable for selected model)"}
+                    title={antLineOn && chatComposerDisabled ? 'Choose a model first' : imageMode ? 'Image generation currently accepts a text prompt only' : supportsMultimodal ? 'Attach files' : "Attach files (images unavailable for selected model)"}
                     onClick={() => fileInputRef.current?.click()}
                     disabled={chatComposerDisabled || imageMode}
                     type="button"
@@ -1398,7 +1643,7 @@ export function ChatView({ onSelectView, embedded = false, emptyHint, context = 
                   </button>
                   <button
                     className={`${styles.chatVoiceBtn} ${voiceState === 'recording' ? styles.chatVoiceBtnRecording : ''}`}
-                    title={voiceState === 'recording' ? 'Stop recording and transcribe' : voiceState === 'transcribing' ? 'Transcribing locally…' : 'Record voice message'}
+                    title={antLineOn && chatComposerDisabled ? 'Choose a model first' : voiceState === 'recording' ? 'Stop recording and transcribe' : voiceState === 'transcribing' ? 'Transcribing locally…' : 'Record voice message'}
                     onClick={() => void handleVoiceRecord()}
                     disabled={chatComposerDisabled || voiceState === 'transcribing'}
                     type="button"
@@ -1409,7 +1654,19 @@ export function ChatView({ onSelectView, embedded = false, emptyHint, context = 
                     <span className={styles.chatVoiceTimer}>{formatVoiceElapsed(voiceElapsedMs)}</span>
                   ) : null}
                 </div>
-                {snap.chatAbortVisible ? (
+                {snap.chatAbortVisible && antLineOn ? (
+                  <button
+                    type="button"
+                    className={styles.chatStopBtn}
+                    onClick={handleStop}
+                    aria-label="Stop the agent"
+                    title="Stop the agent"
+                  >
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" focusable="false">
+                      <rect x="5" y="5" width="14" height="14" rx="3.5" />
+                    </svg>
+                  </button>
+                ) : snap.chatAbortVisible ? (
                   <button className={styles.chatAbortBtn} onClick={handleStop}>
                     Stop
                   </button>
@@ -1419,16 +1676,118 @@ export function ChatView({ onSelectView, embedded = false, emptyHint, context = 
                     disabled={chatSendDisabled}
                     onClick={handleSend}
                     aria-label={imageMode ? 'Generate image' : 'Send message'}
-                    title={imageMode ? 'Generate image' : 'Send message'}
+                    title={sendDisabledWhy ?? (imageMode ? 'Generate image' : 'Send message')}
                   >
                     {imageMode ? <span className={styles.chatGenerateLabel}>Generate</span> : <HugeiconsIcon icon={ArrowUp02Icon} size={18} strokeWidth={2.5} />}
                   </button>
                 )}
               </div>
             </div>
-            <div className={styles.chatInputMeta}>
+            <div className={`${styles.chatInputMeta}${oneRow ? ` ${styles.metaOneRow}` : ''}`}>
               <div className={styles.chatInputMetaLeft}>
                 <div className={styles.permissionModePicker} ref={permissionMenuRef}>
+                  {design ? (
+                    <>
+                      <button
+                        type="button"
+                        className={`${styles.accessPill}${selectedPermissionMode.tone === 'risk' ? ` ${styles.accessPillBypass}` : ''}`}
+                        onClick={() => {
+                          if (permissionModeLocked) return;
+                          setBypassConfirm(false);
+                          setPermissionMenuOpen((open) => !open);
+                        }}
+                        disabled={permissionModeLocked}
+                        title={permissionModeLocked ? 'Agent access can be changed after the current response finishes.' : undefined}
+                        aria-haspopup="menu"
+                        aria-expanded={permissionMenuOpen}
+                        aria-label={`Agent access, ${selectedPermissionMode.label}`}
+                      >
+                        <HugeiconsIcon
+                          icon={selectedPermissionMode.tone === 'risk' ? SecurityWarningIcon : Shield01Icon}
+                          size={16}
+                          strokeWidth={1.5}
+                        />
+                        <span>{selectedPermissionMode.short}</span>
+                        <span className={styles.accessChevron} aria-hidden="true">
+                          <HugeiconsIcon icon={ArrowDown01Icon} size={16} strokeWidth={1.5} />
+                        </span>
+                      </button>
+                      {permissionMenuOpen && !permissionModeLocked ? (
+                        bypassConfirm ? (
+                          <div className={styles.accessConfirm} role="alertdialog" aria-label="Spend without asking?">
+                            <div className={styles.accessConfirmTitle}>Spend without asking?</div>
+                            <p className={styles.accessConfirmBody}>
+                              {withMonoMoney('The agent pays for pictures and clips on its own, up to $5 per video. Every price still shows in the chat.', styles.accessMono)}
+                            </p>
+                            <div className={styles.accessConfirmActions}>
+                              <button
+                                type="button"
+                                className={styles.accessConfirmCancel}
+                                autoFocus
+                                onClick={() => setBypassConfirm(false)}
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="button"
+                                className={styles.accessConfirmGo}
+                                onClick={() => {
+                                  rememberBypassConfirmed();
+                                  actions.setChatPermissionMode('full');
+                                  setBypassConfirm(false);
+                                  setPermissionMenuOpen(false);
+                                }}
+                              >
+                                Turn on bypass
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className={styles.accessMenu} role="menu" aria-label="Agent access">
+                            {menuPermissionModes.map((mode) => {
+                              const selected = mode.value === snap.chatPermissionMode;
+                              const risk = mode.tone === 'risk';
+                              return (
+                                <button
+                                  key={mode.value}
+                                  type="button"
+                                  className={`${styles.accessRow}${selected ? ` ${styles.accessRowSelected}` : ''}`}
+                                  role="menuitemradio"
+                                  aria-checked={selected}
+                                  onClick={() => {
+                                    // Bypass spends without asking: the first time, ask once.
+                                    if (risk && autoAccess && !selected && !bypassConfirmed()) {
+                                      setBypassConfirm(true);
+                                      return;
+                                    }
+                                    actions.setChatPermissionMode(mode.value);
+                                    setPermissionMenuOpen(false);
+                                  }}
+                                >
+                                  <HugeiconsIcon icon={Shield01Icon} size={16} strokeWidth={1.5} className={styles.accessRowIcon} />
+                                  <span className={styles.accessRowText}>
+                                    <span className={styles.accessRowTitle}>
+                                      <span>{mode.label}</span>
+                                      <span className={styles.accessRowEnd}>
+                                        {risk ? (
+                                          <span className={styles.accessTag}>
+                                            <HugeiconsIcon icon={SecurityWarningIcon} size={16} strokeWidth={1.5} />
+                                            {mode.short}
+                                          </span>
+                                        ) : null}
+                                        {selected ? <HugeiconsIcon icon={Tick02Icon} size={16} strokeWidth={1.5} /> : null}
+                                      </span>
+                                    </span>
+                                    <span className={styles.accessRowHint}>{withMonoMoney(mode.hint, styles.accessMono)}</span>
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )
+                      ) : null}
+                    </>
+                  ) : (<>
                   <button
                     type="button"
                     className={`${styles.permissionModeButton} ${selectedPermissionMode.tone === 'risk' ? styles.permissionModeButtonRisk : styles.permissionModeButtonSafe}`}
@@ -1440,18 +1799,26 @@ export function ChatView({ onSelectView, embedded = false, emptyHint, context = 
                     title={permissionModeLocked ? 'Agent access can be changed after the current response finishes.' : undefined}
                     aria-haspopup="menu"
                     aria-expanded={permissionMenuOpen}
+                    aria-label={oneRow ? selectedPermissionMode.label : undefined}
                   >
                     <HugeiconsIcon
                       icon={snap.chatPermissionMode === 'full' ? SecurityWarningIcon : Shield01Icon}
                       size={14}
                       strokeWidth={1.7}
                     />
-                    <span>{selectedPermissionMode.label}</span>
+                    {oneRow ? (
+                      <>
+                        <span className={styles.permissionLabelLong}>{selectedPermissionMode.label}</span>
+                        <span className={styles.permissionLabelShort} aria-hidden="true">{selectedPermissionMode.short}</span>
+                      </>
+                    ) : (
+                      <span>{selectedPermissionMode.label}</span>
+                    )}
                     <span className={styles.permissionModeChevron} aria-hidden="true" />
                   </button>
                   {permissionMenuOpen && !permissionModeLocked ? (
                     <div className={styles.permissionModeMenu} role="menu">
-                      {PERMISSION_MODES.map((mode) => {
+                      {menuPermissionModes.map((mode) => {
                         const selected = mode.value === snap.chatPermissionMode;
                         return (
                           <button
@@ -1471,13 +1838,21 @@ export function ChatView({ onSelectView, embedded = false, emptyHint, context = 
                               strokeWidth={1.7}
                               className={mode.value === 'full' ? styles.permissionModeOptionIconRisk : styles.permissionModeOptionIconSafe}
                             />
-                            <span className={styles.permissionModeOptionLabel}>{mode.label}</span>
+                            {autoAccess ? (
+                              <span className={styles.permissionModeOptionText}>
+                                <span className={styles.permissionModeOptionLabel}>{mode.label}</span>
+                                <span className={styles.permissionModeOptionHint}>{mode.hint}</span>
+                              </span>
+                            ) : (
+                              <span className={styles.permissionModeOptionLabel}>{mode.label}</span>
+                            )}
                             {selected ? <span className={styles.permissionModeOptionCheck}>✓</span> : null}
                           </button>
                         );
                       })}
                     </div>
                   ) : null}
+                  </>)}
                 </div>
                 <div className={styles.serviceSwitcherAnchor}>
                   <ChatModelDropdown
@@ -1490,7 +1865,9 @@ export function ChatView({ onSelectView, embedded = false, emptyHint, context = 
                     onSelect={(modelId) => actions.selectChatModel(modelId)}
                     onOpen={() => void actions.refreshChatModels()}
                     onRetry={() => void actions.refreshChatModels(true)}
+                    studioAgent={embedded}
                     menuPlacement="above"
+                    menuAnchor={oneRow ? 'container' : undefined}
                     onUsePrompt={(prompt) => {
                       // The chat model runs it: leave image mode, or Send would make an image.
                       if (imageMode) actions.selectChatModel(snap.chatSelectedModelId);
@@ -1510,6 +1887,8 @@ export function ChatView({ onSelectView, embedded = false, emptyHint, context = 
                       disabled={snap.chatInputDisabled || snap.chatSending}
                       onChange={(peerId) => actions.selectChatModel(joinPinnedModel(pickerModelId, peerId))}
                       menuPlacement="above"
+                      menuAnchor={oneRow ? 'container' : undefined}
+                      iconOnly={oneRow}
                     />
                   ) : null}
                 </div>

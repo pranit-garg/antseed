@@ -1,0 +1,431 @@
+/* New film dialog (card v08, 11 Dec 2026). Only used when the 'design' test switch is on. */
+
+@mixin ring($offset: 2px) {
+  &:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: $offset;
+  }
+}
+
+@mixin button {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+
+  @include ring;
+}
+
+@mixin iconButton {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+
+  @include ring(0);
+}
+
+/* ---------- frame ---------- */
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 96px 16px 24px;
+  overflow-y: auto;
+  background: rgb(22 24 29 / 0.28);
+  animation: veil 150ms ease-out;
+}
+
+.dialog {
+  position: relative;
+  flex: none;
+  width: 560px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 24px;
+  border-radius: 11px;
+  outline: none;
+  background: var(--bg-card);
+  box-shadow: var(--shadow);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  text-align: left;
+  animation: arrive 150ms ease-out;
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+}
+
+@keyframes veil {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes arrive {
+  from {
+    transform: scale(0.98);
+  }
+}
+
+.title {
+  margin: 0;
+  padding-right: 36px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.close {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+
+  @include iconButton;
+}
+
+/* ---------- one label style, one field style ---------- */
+
+.group {
+  margin-top: 20px;
+}
+
+.label {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 6px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 16px;
+}
+
+.aside {
+  color: var(--text-muted);
+}
+
+.idea {
+  display: flex;
+  flex-direction: column;
+  min-height: 96px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg-card);
+
+  &:hover {
+    border-color: var(--border-strong);
+  }
+
+  &:focus-within {
+    border-color: var(--text-primary);
+    box-shadow: 0 0 0 1px var(--text-primary);
+  }
+}
+
+/* Two rows at rest beside the paperclip, four without it; grows to eight, then scrolls. */
+.ideaText {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  max-height: 174px;
+  margin: 0;
+  padding: 7px 11px;
+  overflow-y: auto;
+  resize: none;
+  border: 0;
+  border-radius: 5px;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+
+  &::placeholder {
+    color: var(--text-faint);
+  }
+}
+
+.ideaBar {
+  display: flex;
+  flex: none;
+  padding: 0 7px 7px;
+  cursor: text;
+}
+
+.attach {
+  @include iconButton;
+}
+
+.note {
+  margin: 6px 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.input {
+  display: block;
+  width: 100%;
+  height: 36px;
+  margin: 0;
+  padding: 7px 11px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  outline: none;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+
+  &::placeholder {
+    color: var(--text-faint);
+  }
+
+  &:hover {
+    border-color: var(--border-strong);
+  }
+
+  &:focus {
+    border-color: var(--text-primary);
+    box-shadow: 0 0 0 1px var(--text-primary);
+  }
+}
+
+/* ---------- start from ---------- */
+
+.starts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.start {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 56px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+  }
+
+  &[aria-checked='true'] {
+    background: var(--bg-card-alt);
+    box-shadow: inset 0 0 0 1.5px var(--text-primary);
+  }
+
+  @include ring;
+}
+
+.startTop {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+  height: 20px;
+}
+
+.startName {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.estimate {
+  flex: none;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.startFacts {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- frame shape ---------- */
+
+.shapes {
+  position: relative;
+  display: flex;
+  height: 36px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+}
+
+.thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / 3);
+  border-radius: 5px;
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+  transition: transform 150ms ease;
+  pointer-events: none;
+}
+
+.shape {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+
+  svg {
+    display: block;
+    flex: none;
+  }
+
+  &:hover,
+  &[aria-checked='true'] {
+    color: var(--text-primary);
+  }
+
+  @include ring(-2px);
+}
+
+.help {
+  margin: 6px 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* ---------- footer ---------- */
+
+.foot {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 20px;
+}
+
+.footNote {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.cancel {
+  @include button;
+
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--text-primary);
+
+  &:hover {
+    background: var(--bg-hover);
+  }
+}
+
+.plan {
+  @include button;
+
+  background: #4f7a24;
+  box-shadow: inset 0 -2px 0 #436a1e;
+  color: #fff;
+
+  &:hover {
+    background: #436a1e;
+  }
+
+  &[aria-disabled='true'] {
+    background: var(--bg-surface);
+    box-shadow: none;
+    color: var(--text-muted);
+    cursor: default;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog {
+    animation: none;
+  }
+
+  .thumb {
+    transition: none;
+  }
+}

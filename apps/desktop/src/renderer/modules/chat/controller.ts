@@ -39,6 +39,7 @@ import {
   shouldWaitForFreeModel,
 } from './models';
 import { staleReplyEvent, staleStreamEvent } from './send-events';
+import { studioNext } from '../../ui/components/studio/next/flags';
 
 type ChatConversationSummary = {
   id: string;
@@ -577,7 +578,24 @@ export function initChatModule({
   // Agent access / tool approval (remembered per model)
   // ---------------------------------------------------------------------------
 
-  const normalizePermissionMode = (value: unknown): ChatPermissionMode => (value === 'full' ? 'full' : 'manual');
+  const AUTO_DEFAULT_KEY = 'antseed:studioAutoDefault';
+  const autoDefaultApplied = (modelId: string): boolean => {
+    try {
+      return (JSON.parse(window.localStorage.getItem(AUTO_DEFAULT_KEY) ?? '[]') as string[]).includes(modelId);
+    } catch {
+      return true;
+    }
+  };
+  const markAutoDefaultApplied = (modelId: string): void => {
+    if (!studioNext('auto')) return;
+    try {
+      const seen = JSON.parse(window.localStorage.getItem(AUTO_DEFAULT_KEY) ?? '[]') as string[];
+      if (!seen.includes(modelId)) window.localStorage.setItem(AUTO_DEFAULT_KEY, JSON.stringify([...seen, modelId]));
+    } catch {
+      // Storage off: Auto is offered again next time.
+    }
+  };
+  const normalizePermissionMode = (value: unknown): ChatPermissionMode => (value === 'full' || value === 'auto' ? value : 'manual');
 
   async function refreshPermissionModeForModel(modelId = uiState.chatSelectedModelId): Promise<void> {
     const token = ++permissionRefreshToken;
@@ -590,7 +608,14 @@ export function initChatModule({
       const result = await bridge.chatPermissionModeGet(id);
       if (token !== permissionRefreshToken || id !== uiState.chatSelectedModelId) return;
       if (result?.ok && result.mode) {
-        uiState.chatPermissionMode = normalizePermissionMode(result.mode);
+        let mode = normalizePermissionMode(result.mode);
+        // Test builds with Auto on start each model on Auto once; a mode picked by hand stays.
+        if (mode === 'manual' && studioNext('auto') && !autoDefaultApplied(id)) {
+          mode = 'auto';
+          markAutoDefaultApplied(id);
+          void bridge.chatPermissionModeSet?.(id, mode)?.catch(() => undefined);
+        }
+        uiState.chatPermissionMode = mode;
         permissionModeModelId = id;
         notifyUiStateChanged();
       }
@@ -603,6 +628,7 @@ export function initChatModule({
     const nextMode = normalizePermissionMode(mode);
     uiState.chatPermissionMode = nextMode;
     const modelId = uiState.chatSelectedModelId;
+    if (modelId.trim()) markAutoDefaultApplied(modelId.trim());
     permissionModeModelId = modelId.trim() || null;
     if (modelId) void bridge?.chatPermissionModeSet?.(modelId, nextMode)?.catch(() => undefined);
     notifyUiStateChanged();

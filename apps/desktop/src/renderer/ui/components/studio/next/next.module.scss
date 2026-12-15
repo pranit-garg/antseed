@@ -1,0 +1,3209 @@
+/* Studio test features (7 Dec 2026). Shares the look of TrackEditor.module.scss. */
+
+.card {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  min-width: 0;
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.cardSub {
+  flex: 1 1 200px;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.spacer {
+  flex: 1 1 auto;
+}
+
+.muted {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.fine {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* ---------- composer (settings under the preview) ---------- */
+
+.prompt {
+  width: 100%;
+  min-height: 44px;
+  max-height: 120px;
+  padding: 9px 11px;
+  resize: none;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+
+  &:focus {
+    border-color: var(--accent-green);
+    outline: none;
+  }
+
+  &::placeholder {
+    color: var(--text-muted);
+  }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+
+.chip {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  gap: 5px;
+  align-items: center;
+  height: 30px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--bg-hover);
+  }
+
+  &[aria-pressed='true'],
+  &[aria-expanded='true'] {
+    border-color: var(--accent-green);
+    box-shadow: inset 0 0 0 1px var(--accent-green);
+  }
+
+  svg {
+    flex: none;
+    color: var(--text-secondary);
+  }
+}
+
+.chipLabel {
+  color: var(--text-muted);
+}
+
+.chipAsk {
+  border-color: var(--border-strong);
+  border-style: dashed;
+}
+
+.chipOff {
+  color: var(--text-muted);
+}
+
+.caret {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.makeRow {
+  display: flex;
+  gap: 8px 12px;
+  align-items: flex-end;
+
+  > .chips {
+    flex: 1 1 auto;
+  }
+}
+
+.make {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--text-primary);
+  color: var(--bg-card);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.makePrice {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+.modeSwitch {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-surface);
+
+  button {
+    height: 24px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+
+    &[aria-checked='true'] {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-weight: 500;
+      box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+    }
+  }
+}
+
+/* A light popover under a chip, for the camera and model pickers. */
+.popover {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  display: grid;
+  gap: 8px;
+  width: max-content;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-card);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.14);
+  cursor: default;
+  white-space: normal;
+}
+
+.popoverUp {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
+.popoverEnd {
+  right: 0;
+  left: auto;
+}
+
+.popoverTitle {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.moves {
+  display: grid;
+  grid-template-columns: repeat(4, 92px);
+  gap: 6px;
+}
+
+.move {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 8px 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+
+  svg {
+    color: var(--text-secondary);
+  }
+
+  &[aria-checked='true'] {
+    border-color: var(--accent-green);
+    background: rgba(var(--accent-green-rgb), 0.08);
+    box-shadow: inset 0 0 0 1px var(--accent-green);
+
+    svg {
+      color: var(--accent-green);
+    }
+  }
+}
+
+.modelList {
+  display: grid;
+  gap: 2px;
+  width: 340px;
+}
+
+.modelRow {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &[aria-checked='true'] {
+    background: var(--bg-hover);
+  }
+}
+
+.modelName {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.modelMeta {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.modelPrice {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tick {
+  color: var(--accent-green);
+}
+
+.tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.tagGreen {
+  background: rgba(var(--accent-green-rgb), 0.12);
+  color: var(--accent-green);
+}
+
+/* ---------- quote and plan cards in the chat ---------- */
+
+.quote {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 8px 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  white-space: normal;
+}
+
+.quoteHead {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.kicker {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.quoteItems {
+  display: grid;
+  gap: 10px;
+}
+
+.quoteItem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: baseline;
+}
+
+.quoteName {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.quoteMeta {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+
+.quotePrice,
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.quotePrice {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.quoteTotal {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-light);
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+
+  strong {
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.quoteActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  padding-top: 4px;
+
+  > :first-child {
+    margin-right: 4px;
+  }
+}
+
+.quoteLabel {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.quoteSub {
+  margin-left: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.approved {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+
+  svg {
+    color: var(--leaf-ink);
+  }
+}
+
+.planList {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.planRow {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+  padding: 8px 0;
+  border-top: 1px solid var(--border-light);
+  font-size: 12px;
+  line-height: 1.4;
+
+  &:first-child {
+    border-top: 0;
+  }
+}
+
+.planNum {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.planTitle {
+  font-weight: 500;
+}
+
+.planLine {
+  color: var(--text-secondary);
+}
+
+.planJoin {
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* ---------- progress ---------- */
+
+.progressRing {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: rgb(0 0 0 / 0.45);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.progressStage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.progressShade {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: end;
+  gap: 8px;
+  padding: 18px 20px;
+  background: linear-gradient(180deg, rgb(0 0 0 / 0.05) 30%, rgb(0 0 0 / 0.72));
+  color: #fff;
+}
+
+.progressTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.progressMeta {
+  margin: 0;
+  color: rgb(255 255 255 / 0.8);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.25);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent-green, #c6f06a);
+  }
+}
+
+.barDark {
+  background: var(--bg-surface);
+}
+
+.queueChip {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(var(--accent-green-rgb), 0.12);
+  color: var(--accent-green);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* ---------- takes ---------- */
+
+.takes {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.take {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-card);
+}
+
+.takeInUse {
+  border-color: var(--accent-green);
+  box-shadow: inset 0 0 0 1px var(--accent-green);
+}
+
+.takeMedia {
+  position: relative;
+  overflow: hidden;
+  border-radius: 7px;
+  background: #000;
+  aspect-ratio: 16 / 9;
+
+  img,
+  video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.takeBadge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.takeFoot {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 0 2px;
+
+  > :last-child {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
+
+.takeMeta {
+  display: grid;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.35;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  span:last-child {
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.takeAdd {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 6px;
+  min-height: 100%;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* ---------- timeline ---------- */
+
+.timeline {
+  display: grid;
+  gap: 0;
+  padding: 8px 12px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-card);
+}
+
+.tlBody {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  column-gap: 6px;
+  row-gap: 5px;
+  align-items: center;
+}
+
+.tlRuler {
+  position: relative;
+  height: 18px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+
+  span {
+    position: absolute;
+    top: 0;
+    padding-left: 3px;
+    border-left: 1px solid var(--border);
+    line-height: 14px;
+  }
+}
+
+.tlTickEnd {
+  transform: translateX(-100%);
+  padding-left: 0 !important;
+  padding-right: 3px;
+  border-left: 0 !important;
+  border-right: 1px solid var(--border);
+}
+
+.tlClipTag {
+  position: absolute;
+  left: 5px;
+  bottom: 4px;
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  max-width: calc(100% - 10px);
+  padding: 1px 5px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.tlMakingDot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-green);
+  animation: tlPulse 1.2s ease-in-out infinite;
+}
+
+@keyframes tlPulse {
+  50% { opacity: 0.3; }
+}
+
+/* A block too short for its words shows just its colour (and its wave); the words are in its tooltip. */
+.tlBlockLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tlBlockIcon {
+  display: none;
+  flex: none;
+}
+
+.tlBlockButton {
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    filter: brightness(0.96);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-green);
+    outline-offset: 1px;
+  }
+}
+
+@container tl-block (max-width: 64px) {
+  .tlBlockLabel {
+    display: none;
+  }
+
+  .tlBlockIcon {
+    display: grid;
+    place-items: center;
+    width: 100%;
+  }
+}
+
+.tlLabel {
+  display: grid;
+  place-items: center;
+  color: var(--text-secondary);
+}
+
+.tlLane {
+  position: relative;
+  height: 26px;
+  border-radius: 6px;
+  background: var(--bg-surface);
+}
+
+.tlLaneVideo {
+  height: 50px;
+  background: none;
+}
+
+.tlBlock {
+  container: tl-block / inline-size;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  padding: 0 7px;
+  overflow: hidden;
+  border-radius: 6px;
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.tlShot {
+  padding: 0;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.tlClip {
+  border: 1px dashed var(--border);
+  background: var(--bg-card);
+  color: var(--text-muted);
+}
+
+.tlClipMade {
+  border: 0;
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.55;
+  }
+
+  span {
+    position: relative;
+  }
+}
+
+.tlClipSelected {
+  outline: 2px solid var(--accent-green);
+  outline-offset: 1px;
+}
+
+.tlSound {
+  background: var(--surface-chip);
+  color: var(--text-secondary);
+}
+
+.tlMusic {
+  background: var(--tag-bg);
+  color: var(--leaf-ink);
+}
+
+.tlVoice {
+  background: var(--tag-bg);
+  color: var(--leaf-ink);
+}
+
+.tlText {
+  background: var(--surface-chip);
+  color: var(--text-primary);
+}
+
+.wave {
+  flex: 1 1 auto;
+  height: 14px;
+  min-width: 0;
+  opacity: 0.7;
+}
+
+.tlLaneOpen {
+  background: none;
+}
+
+.tlAdd {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  padding: 0 8px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--accent-green);
+    color: var(--text-primary);
+  }
+}
+
+.tlEmpty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text-primary);
+  pointer-events: none;
+
+  &::before {
+    position: absolute;
+    top: 0;
+    left: -4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px 2px 50% 50%;
+    background: var(--text-primary);
+    content: '';
+  }
+}
+
+/* ---------- panels (sound, text, cast) ---------- */
+
+.panelGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.panelCell {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-card);
+}
+
+.cellHead {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 500;
+
+  svg {
+    color: var(--text-secondary);
+  }
+}
+
+.track {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  font-size: 12px;
+}
+
+.trackName {
+  display: grid;
+  min-width: 0;
+
+  span:first-child {
+    display: -webkit-box;
+    overflow: hidden;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  span:last-child {
+    color: var(--text-muted);
+    font-size: 11px;
+  }
+}
+
+.slider {
+  width: 100%;
+  accent-color: var(--accent-green);
+}
+
+.script {
+  min-height: 62px;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.styles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 6px;
+}
+
+.styleTile {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  padding: 0 4px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &[aria-checked='true'] {
+    outline: 2px solid var(--accent-green);
+    outline-offset: 1px;
+  }
+}
+
+.titleOverlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  padding: 0 8%;
+  color: #fff;
+  text-align: center;
+  pointer-events: none;
+  text-shadow: 0 2px 18px rgb(0 0 0 / 0.55);
+}
+
+.titleBig {
+  margin: 0;
+  font-size: clamp(22px, 4.4vw, 44px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+}
+
+.titleSmall {
+  margin: 0;
+  font-size: clamp(12px, 1.5vw, 16px);
+  font-weight: 600;
+  text-shadow: 0 1px 10px rgb(0 0 0 / 0.7), 0 0 2px rgb(0 0 0 / 0.5);
+}
+
+.captionOverlay {
+  position: absolute;
+  right: 0;
+  bottom: 7%;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+
+  span {
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: rgb(0 0 0 / 0.62);
+    color: #fff;
+    font-size: clamp(12px, 1.6vw, 17px);
+    font-weight: 600;
+  }
+}
+
+.cast {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.person {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-card);
+}
+
+.personRefs {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  height: 96px;
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    border-radius: 6px;
+    object-fit: cover;
+  }
+
+  img:first-child {
+    grid-row: span 2;
+  }
+}
+
+.personName {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+
+  > button {
+    flex: none;
+    margin-left: auto;
+  }
+}
+
+.personLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.at {
+  flex: none;
+  color: var(--accent-green);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.personAdd {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 6px;
+  padding: 10px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  text-align: center;
+  cursor: pointer;
+}
+
+/* ---------- export sheet ---------- */
+
+.formats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.format {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  padding: 12px 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+
+  &[aria-checked='true'] {
+    border-color: var(--accent-green);
+    box-shadow: inset 0 0 0 1px var(--accent-green);
+  }
+}
+
+.formatShape {
+  display: grid;
+  place-items: center;
+  height: 64px;
+
+  span {
+    display: block;
+    border: 2px solid var(--text-secondary);
+    border-radius: 4px;
+    background: var(--bg-surface);
+  }
+}
+
+.formatName {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.formatMeta {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.optionRows {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding: 4px 0 0;
+  border-top: 1px solid var(--border);
+}
+
+.optionRow {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  font-size: 14px;
+}
+
+.optionText {
+  display: grid;
+  gap: 2px;
+
+  span:last-child {
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+}
+
+.endCard {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+}
+
+.endCardFrame {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 112px;
+  height: 63px;
+  border-radius: 6px;
+  background: #0f1a07;
+  color: #e9f5d0;
+  font-size: 10px;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.3;
+
+  b {
+    display: block;
+    color: #c6f06a;
+    font-size: 12px;
+  }
+}
+
+.sheetFoot {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+/* ---------- look picker ---------- */
+
+.looks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.look {
+  display: grid;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 8px;
+    object-fit: cover;
+  }
+
+  &[aria-checked='true'] {
+    border-color: var(--accent-green);
+    box-shadow: inset 0 0 0 1px var(--accent-green);
+  }
+}
+
+.lookName {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 2px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* ---------- new film dialog ---------- */
+
+.starts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.start {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  span:first-child {
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  span:last-child {
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+
+  &[aria-checked='true'] {
+    border-color: var(--accent-green);
+    box-shadow: inset 0 0 0 1px var(--accent-green);
+  }
+}
+
+.fieldLabel {
+  margin: 0 0 6px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.formStack {
+  display: grid;
+  gap: 16px;
+}
+
+.formRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* ---------- test feature switches in the Film settings menu ---------- */
+
+.flagList {
+  display: grid;
+  gap: 2px;
+}
+
+/* Takes inside the clip settings card. */
+.strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+}
+
+.mini {
+  display: grid;
+  flex: none;
+  gap: 4px;
+  width: 150px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+.miniMeta {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 0 2px 1px;
+  font-size: 11px;
+  line-height: 16px;
+
+  > span:first-child {
+    overflow: hidden;
+    color: var(--text-secondary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.miniUse {
+  flex: none;
+  color: var(--accent-green);
+  font-weight: 500;
+}
+
+.miniButton {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.footRow {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: -2px;
+}
+
+/* ---------- real panels (8 Dec) ---------- */
+
+.iconGhost {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.audio {
+  width: 100%;
+  height: 30px;
+}
+
+.select {
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12px;
+}
+
+.linkish {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.personRefs[data-count='1'] {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+
+  img:first-child {
+    grid-row: auto;
+  }
+}
+
+.personRefs[data-count='2'] {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr;
+
+  img:first-child {
+    grid-row: auto;
+  }
+}
+
+.lookEmpty {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 12px;
+  text-align: center;
+  padding: 8px;
+}
+
+.playerStage {
+  position: relative;
+}
+
+.playerMedia {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  background: #000;
+
+  &[data-on='true'] {
+    opacity: 1;
+  }
+}
+
+/* ---------- inspector panels: Sound, Titles and captions, Cast (design pass, 8 Dec) ----------
+   One card per panel, one row per thing (a mixer for sound, a short form for text), icons in soft tiles,
+   no boxes inside boxes and no small print. Mockups: the "Studio redesign" canvas. */
+
+.inspector {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+
+.inspectorHead {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  padding: 8px 8px 8px 16px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.inspectorTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.inspectorSub {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.iconButton {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+.mixRow {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  gap: 12px 14px;
+  align-items: center;
+  padding: 14px 16px;
+
+  & + & {
+    border-top: 1px solid var(--border-light);
+  }
+}
+
+.mixIcon {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--text-secondary);
+}
+
+.mixName {
+  display: grid;
+  min-width: 0;
+
+  > span:first-child {
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  > span:last-child {
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 16px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* Every row puts its controls in the same three columns (play, level, switch or menu), so they line up down the panel. */
+.mixControls {
+  display: grid;
+  grid-template-columns: 28px auto 36px;
+  gap: 12px;
+  align-items: center;
+  justify-items: center;
+}
+
+.mixControlsOne {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* The row's menu: a quiet icon, not a framed button. */
+.menuGhost:global(.as-icon-button) {
+  width: 30px;
+  height: 30px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+
+  &:hover:not(:disabled) {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+}
+
+/* The voiceover's words: a labelled box across the panel, then one row with the voice, the price and the button. */
+.voiceEditor {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.voiceLabel {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.voiceWords {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  outline: none;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  resize: none;
+
+  &::placeholder {
+    color: var(--text-faint);
+  }
+
+  &:focus {
+    border-color: var(--accent-green);
+    box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.15);
+  }
+}
+
+.voiceBar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+
+  .select {
+    width: auto;
+    min-width: 160px;
+    max-width: 240px;
+    height: 32px;
+    font-size: 14px;
+  }
+}
+
+.level {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+
+  input {
+    width: 84px;
+    margin: 0;
+    accent-color: var(--text-primary);
+  }
+
+  > span {
+    width: 34px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  &[data-off] {
+    opacity: 0.45;
+  }
+}
+
+.roundPlay {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--bg-hover);
+  }
+}
+
+/* A switch with no words next to it (the row's name says what it does). */
+.bareSwitch {
+  align-items: center;
+
+  :global(.as-switch__track) {
+    margin-top: 0;
+  }
+
+  :global(.as-switch__label) {
+    font-size: 14px;
+  }
+
+  :global(.as-switch__label:empty) {
+    display: none;
+  }
+
+  /* Green is kept for Approve and Export; a switch that is on is ink. */
+  :global(.as-switch__track--on) {
+    border-color: var(--text-primary);
+    background: var(--text-primary);
+  }
+}
+
+
+
+
+.chipSelect {
+  max-width: 230px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--surface-chip);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12px;
+}
+
+.price {
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A price in words ("under 1¢") reads as text, not figures. */
+.priceWords {
+  font-family: inherit;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  padding: 16px;
+}
+
+.formLabel {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.formLabelTop {
+  align-self: start;
+  padding-top: 9px;
+}
+
+.fieldStack {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.formInline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
+  min-width: 0;
+}
+
+.input {
+  width: 100%;
+  height: 36px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: var(--bg-card-alt);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+
+  &:focus {
+    border-color: var(--accent-green);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.15);
+  }
+
+  &::placeholder {
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+}
+
+.inputSmall {
+  height: 32px;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.formInline .input {
+  flex: 1 1 120px;
+  width: auto;
+}
+
+.segment {
+  display: inline-flex;
+  gap: 2px;
+  justify-self: start;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--surface-chip);
+
+  button {
+    min-width: 42px;
+    height: 26px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+
+    &[aria-checked='true'],
+    &[aria-selected='true'] {
+      background: var(--bg-card);
+      box-shadow: 0 1px 2px rgb(22 24 29 / 0.12);
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+  }
+}
+
+.styleGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.styleCard {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+
+  &[aria-checked='true'] {
+    color: var(--text-primary);
+    font-weight: 500;
+
+    .styleFrame {
+      box-shadow: 0 0 0 2px var(--accent-green);
+    }
+  }
+}
+
+.styleFrame {
+  position: relative;
+  height: 64px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--btn-bg);
+  box-shadow: 0 0 0 1px var(--border);
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: brightness(0.6);
+  }
+
+  > span {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 0 6px;
+    overflow: hidden;
+    color: #fff;
+    font-size: 14px;
+    line-height: 1.15;
+    text-align: center;
+  }
+}
+
+.castGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+  padding: 16px 16px 12px;
+}
+
+.castCard {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.castDraft {
+  grid-column: span 2;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: start;
+}
+
+.castPic {
+  position: relative;
+  display: block;
+  height: 104px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg-surface);
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.castCount {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgb(22 24 29 / 0.62);
+  color: #fff;
+  font-size: 11px;
+}
+
+.castRemove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(22 24 29 / 0.62);
+  color: #fff;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 120ms ease;
+
+  .castCard:hover &,
+  &:focus-visible {
+    opacity: 1;
+  }
+}
+
+.castAdd {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  height: 104px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  background: var(--bg-card-alt);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+
+  strong {
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: var(--accent-green);
+  }
+}
+
+.castAddIcon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-bottom: 2px;
+  border-radius: 999px;
+  background: var(--surface-chip);
+  color: var(--text-primary);
+}
+
+.handle {
+  color: var(--leaf-ink);
+  font-family: var(--font-mono);
+}
+
+.hint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 0 16px 14px;
+  color: var(--text-muted);
+  font-size: 12px;
+
+  .linkish {
+    font-size: 12px;
+  }
+}
+
+/* ---------- the test build's toolbar: play, undo, one tools group with icons, then Export ---------- */
+
+.actionsWide.actionsWide {
+  container-type: inline-size;
+  flex: 1 1 100%;
+  min-width: 0;
+  margin-left: 0;
+}
+
+.toolbarGap {
+  flex: 1 1 auto;
+}
+
+.tools {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface-chip);
+}
+
+.tool {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text-primary);
+  }
+
+  &[aria-pressed='true'] {
+    background: var(--bg-card);
+    box-shadow: 0 1px 2px rgb(22 24 29 / 0.12);
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+}
+
+/* A narrow editor keeps the icons and drops the words (each tool still names itself on hover). */
+@container (max-width: 470px) {
+  .toolLabel {
+    display: none;
+  }
+
+  .tool {
+    padding: 0 8px;
+  }
+}
+
+.viewRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  justify-content: space-between;
+
+  > p {
+    margin: 0;
+  }
+}
+
+/* ---------- Studio design system (card v10, 11 Dec) ----------
+   On only while the 'design' test switch is on. TrackEditor adds .design to its root; a Studio surface drawn
+   outside that root (a sheet in a portal, a card in the chat) can put this same class on its own root.
+   Everything below sits under it, so with the switch off these classes look as before.
+   Green fills Approve and Export only. Selection and focus are ink outlines, "on" is a grey fill. Type is 12, 13,
+   14 or 15 px at 400 or 500, numbers in the mono face at 12 or 13. Corners: 11 cards and panels, 10 buttons and
+   inputs, 8 chips and thumbnails, 5 small tiles and tags. Icons are 16 px with a thin stroke. Anything not made
+   yet has a dotted outline, never a dashed one. */
+
+.design {
+  /* Shared controls that read the accent tokens (switches, focus rings, links) turn ink. */
+  --accent: var(--text-primary);
+  --accent-green: var(--text-primary);
+  --brand: var(--text-primary);
+
+  /* ---------- green: Approve and Export only ---------- */
+
+  /* A shared button in the Approve or Export place reads the brand kit's green through the tokens. */
+  .quoteActions > :first-child,
+  .sheetFoot {
+    --accent: #4f7a24;
+    --accent-green: #4f7a24;
+    --brand: #4f7a24;
+    --accent-contrast: #ffffff;
+  }
+
+  /* The same button as a class, for Approve and for Export in the sheet (the fill and shadow of the mock-up). */
+  .primaryButton {
+    display: inline-flex;
+    flex: none;
+    gap: 8px;
+    align-items: center;
+    height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 10px;
+    background: #4f7a24;
+    box-shadow: 0 3.5px 0.5px 0 rgba(46, 74, 14, 0.1), inset 0 -0.5px 0 0 rgba(200, 230, 170, 0.63), inset 0 -2px 1px 0 #3b5e17;
+    color: #ffffff;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 20px;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: #436a1e;
+    }
+
+    &:disabled {
+      background: var(--bg-surface);
+      box-shadow: none;
+      color: var(--text-muted);
+      cursor: default;
+    }
+  }
+
+  /* ---------- icons: one size, one thin stroke ---------- */
+
+  .cardHead > svg, .chip svg, .make > svg, .tick svg, svg.tick, .approved > svg, .cellHead > svg, .takeAdd > svg,
+  .personAdd > svg, .tlLabel > svg, .tlBlockIcon > svg, .tlAdd > svg, .tool > svg, .iconButton > svg,
+  .iconGhost > svg, .mixIcon > svg, .roundPlay > svg, .castAddIcon > svg, .castRemove > svg, .hint > svg,
+  .primaryButton > svg {
+    width: 16px;
+    height: 16px;
+
+    * {
+      stroke-width: 1.5;
+    }
+  }
+
+  /* ---------- selection and focus: ink ---------- */
+
+  .move[aria-checked='true'], .format[aria-checked='true'], .look[aria-checked='true'], .start[aria-checked='true'] {
+    border-color: var(--text-primary);
+    background: var(--bg-card);
+    box-shadow: inset 0 0 0 0.5px var(--text-primary);
+  }
+
+  .takeInUse .takeMedia, .tlClipSelected, .styleTile[aria-checked='true'] {
+    outline: 1.5px solid var(--text-primary);
+    outline-offset: 1.5px;
+  }
+
+  .styleCard[aria-checked='true'] .styleFrame {
+    box-shadow: 0 0 0 1.5px var(--bg-card), 0 0 0 3px var(--text-primary);
+  }
+
+  .move[aria-checked='true'] svg, .tick, .miniUse, .approved svg {
+    color: var(--text-primary);
+  }
+
+  .at, .handle {
+    color: var(--text-secondary);
+  }
+
+  .chip, .make, .move, .modelRow, .modeSwitch button, .segment button, .tool, .iconButton, .iconGhost, .roundPlay,
+  .linkish, .miniButton, .takeAdd, .tlAdd, .tlBlockButton, .styleCard, .styleTile, .castAdd, .castRemove,
+  .personAdd, .format, .look, .start, .select, .chipSelect, .primaryButton {
+    &:focus-visible {
+      outline: 2px solid var(--text-primary);
+      outline-offset: 2px;
+    }
+  }
+
+  .prompt:focus, .voiceWords:focus, .input:focus {
+    border-color: var(--text-primary);
+    outline: none;
+    box-shadow: inset 0 0 0 0.5px var(--text-primary);
+  }
+
+  /* ---------- chips and "on" states: grey fills ---------- */
+
+  .chip {
+    gap: 6px;
+    height: 28px;
+    padding: 0 8px;
+    font-size: 13px;
+    line-height: 16px;
+
+    > svg:first-child {
+      color: inherit;
+    }
+
+    &[aria-pressed='true'] {
+      border-color: transparent;
+      background: var(--bg-sidebar-active);
+      box-shadow: none;
+    }
+
+    &[aria-pressed='false'] {
+      color: var(--text-secondary);
+    }
+
+    /* A chip that opens a menu is a quiet grey chip with no outline. */
+    &[aria-expanded] {
+      border-color: transparent;
+      background: var(--surface-chip);
+      box-shadow: none;
+    }
+
+    &[aria-expanded]:hover, &[aria-expanded='true'] {
+      background: var(--bg-sidebar-active);
+    }
+
+    &:disabled {
+      color: var(--text-muted);
+      cursor: default;
+    }
+  }
+
+  .chipOff {
+    color: var(--text-secondary);
+  }
+
+  /* The typed caret is drawn as a thin stroke chevron until the clip card is rebuilt with a real icon. */
+  .caret {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-left: -2px;
+    overflow: hidden;
+    font-size: 0;
+
+    &::after {
+      position: absolute;
+      top: 3px;
+      left: 5px;
+      width: 6px;
+      height: 6px;
+      border-right: 1.5px solid currentColor;
+      border-bottom: 1.5px solid currentColor;
+      content: '';
+      transform: rotate(45deg);
+    }
+  }
+
+  .tagGreen, .queueChip {
+    background: var(--bg-sidebar-active);
+    color: var(--text-primary);
+  }
+
+  .tlSound, .tlMusic, .tlVoice, .tlText {
+    background: var(--bg-surface);
+    box-shadow: inset 0 0 0 1px var(--border);
+    color: var(--text-secondary);
+  }
+
+  .tlText {
+    color: var(--text-primary);
+  }
+
+  .tlMakingDot {
+    background: currentColor;
+  }
+
+  .bar span {
+    background: #fff;
+  }
+
+  .barDark span {
+    background: var(--text-primary);
+  }
+
+  .slider {
+    accent-color: var(--text-primary);
+  }
+
+  /* ---------- not made yet: round dots ---------- */
+
+  .chip.chipAsk, .takeAdd, .tlClip:not(.tlClipMade), .tlAdd, .personAdd, .castAdd, .lookEmpty {
+    box-sizing: border-box;
+    border: 1.5px dotted var(--text-faint);
+    background: none;
+  }
+
+  .tlAdd:hover, .castAdd:hover:not(:disabled) {
+    border-color: var(--text-muted);
+  }
+
+  /* ---------- type: 12, 13, 14 and 15 px, 400 and 500 ---------- */
+
+  .cardTitle, .inspectorTitle, .progressTitle, .make {
+    font-size: 15px;
+    line-height: 20px;
+  }
+
+  .cardSub, .modeSwitch button, .segment button, .modelRow, .queueChip, .fieldLabel, .select, .chipSelect {
+    font-size: 13px;
+    line-height: 16px;
+  }
+
+  .popoverTitle, .kicker, .modelMeta, .tag, .takeBadge, .takeMeta span:last-child, .miniMeta, .tlClipTag, .tlBlock,
+  .tlEmpty, .trackName span:last-child, .castCount, .endCardFrame {
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .muted, .fine, .planRow, .progressMeta, .takeMeta, .script, .formatMeta, .inspectorSub {
+    line-height: 16px;
+  }
+
+  .popoverTitle, .kicker, .tag, .queueChip, .fieldLabel, .makePrice {
+    font-weight: 400;
+  }
+
+  .quotePrice, .endCardFrame {
+    font-weight: 500;
+  }
+
+  /* Numbers with a unit: the mono face, tabular, at the size of the words beside them. */
+  .makePrice, .modelPrice, .tlRuler, .progressRing, .level > span {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    line-height: 16px;
+  }
+
+  .makePrice, .modelPrice {
+    font-size: 13px;
+  }
+
+  /* ---------- corners: 11, 10, 8, 5 ---------- */
+
+  .card, &.card, .quote, &.quote, .inspector, &.inspector, .timeline, &.timeline, .popover, .panelCell, .person,
+  .personAdd, .look, .progressStage {
+    border-radius: 11px;
+  }
+
+  .prompt, .make, .script, .select, .voiceWords, .input, .format, .start, .segment {
+    border-radius: 10px;
+  }
+
+  .chip, .modeSwitch, .queueChip, .move, .takeMedia, .takeAdd, .styleFrame, .castPic, .castAdd, .castAddIcon,
+  .roundPlay, .endCard, .menuGhost:global(.as-icon-button) {
+    border-radius: 8px;
+  }
+
+  .modeSwitch button, .segment button, .modelRow, .tag, .takeBadge, .tlClipTag, .tlLane, .tlBlock, .tlAdd,
+  .personRefs img, .formatShape span, .endCardFrame, .castCount, .castRemove {
+    border-radius: 5px;
+  }
+
+  /* ---------- spacing: the 4 and 8 px grid ---------- */
+
+  .card, &.card {
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .cardHead, .chips, .moves, .quoteActions, .approved, .take, .takeFoot, .takeAdd, .tlBlock, .cellHead, .styles,
+  .person, .personName, .personAdd, .look, .lookName, .inspectorHead, .fieldStack, .formInline, .styleCard, .hint {
+    gap: 8px;
+  }
+
+  .takes, .panelGrid, .cast, .formats, .styleGrid, .sheetFoot, .quoteItems, .mixRow {
+    gap: 12px;
+  }
+
+  .popover, .panelCell, .start {
+    padding: 12px;
+  }
+
+  .modelRow, .track, .look {
+    padding: 8px;
+  }
+
+  .modelName, .start, .tlAdd {
+    gap: 4px;
+  }
+
+  /* ---------- composer and quote ---------- */
+
+  .prompt {
+    padding: 8px 12px;
+    border-color: transparent;
+    line-height: 20px;
+  }
+
+  .make {
+    height: 32px;
+    padding: 0 12px;
+    background: var(--btn-bg);
+    color: var(--btn-ink);
+
+    &:disabled {
+      background: var(--bg-surface);
+      color: var(--text-muted);
+      opacity: 1;
+    }
+  }
+
+  .makePrice {
+    opacity: 0.72;
+  }
+
+  .modeSwitch {
+    gap: 2px;
+    border: 0;
+    background: var(--surface-chip);
+
+    button {
+      padding: 0 8px;
+    }
+  }
+
+  .move {
+    padding: 8px 4px;
+  }
+
+  .tag {
+    height: 20px;
+  }
+
+  .queueChip {
+    height: 28px;
+    padding: 0 8px;
+  }
+
+  .quoteActions > :first-child, .footRow {
+    margin: 0;
+  }
+
+  .quoteSub {
+    margin-left: 8px;
+  }
+
+  .progressShade {
+    padding: 16px;
+  }
+
+  /* ---------- takes: a picture and one line under it, not a box inside the card ---------- */
+
+  .take, .mini {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .mini {
+    width: 152px;
+  }
+
+  .takeBadge {
+    top: 8px;
+    left: 8px;
+    padding: 2px 4px;
+  }
+
+  .takeFoot, .miniMeta, .lookName {
+    padding: 0;
+  }
+
+  /* Room for the outline of the take in use, so the scrolling strip never clips it. */
+  .strip {
+    margin: -4px;
+    padding: 4px;
+  }
+
+  /* ---------- timeline ---------- */
+
+  .timeline, &.timeline {
+    padding: 8px 12px 12px;
+  }
+
+  .tlBody {
+    grid-template-columns: 24px minmax(0, 1fr);
+    column-gap: 8px;
+    row-gap: 4px;
+  }
+
+  .tlRuler {
+    height: 20px;
+
+    span {
+      padding-left: 4px;
+      line-height: 16px;
+    }
+  }
+
+  .tlTickEnd {
+    padding-right: 4px;
+  }
+
+  .tlClipTag {
+    left: 4px;
+    max-width: calc(100% - 8px);
+    padding: 0 4px;
+  }
+
+  .tlLane {
+    height: 28px;
+    background: none;
+  }
+
+  .tlLaneVideo {
+    height: 48px;
+  }
+
+  .tlBlock {
+    padding: 0 8px;
+  }
+
+  .tlShot {
+    padding: 0;
+  }
+
+  .wave {
+    height: 16px;
+  }
+
+  /* ---------- panels, sheets and the toolbar ---------- */
+
+  .script {
+    min-height: 64px;
+    padding: 8px 12px;
+  }
+
+  .format {
+    padding: 12px 8px;
+  }
+
+  .formatShape span {
+    border-width: 1.5px;
+  }
+
+  .fieldLabel {
+    margin: 0 0 8px;
+  }
+
+  .audio {
+    height: 32px;
+  }
+
+  .select {
+    min-height: 32px;
+  }
+
+  .chipSelect {
+    height: 28px;
+  }
+
+  .iconButton, .menuGhost:global(.as-icon-button), .castAddIcon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .mixRow {
+    padding: 12px 16px;
+  }
+
+  .voiceWords::placeholder {
+    color: var(--text-muted);
+  }
+
+  .level > span {
+    width: 36px;
+  }
+
+  .formLabelTop {
+    padding-top: 8px;
+  }
+
+  .segment {
+    padding: 4px;
+
+    button {
+      height: 24px;
+    }
+  }
+
+  .castCount {
+    padding: 0 4px;
+  }
+
+  .castRemove {
+    width: 24px;
+    height: 24px;
+  }
+
+  .castAddIcon {
+    margin-bottom: 4px;
+  }
+
+  .hint {
+    padding: 0 16px 16px;
+  }
+
+  /* The tools group is as tall as Export beside it. */
+  .tools {
+    padding: 2px;
+  }
+
+  .viewRow {
+    gap: 8px 12px;
+  }
+}
+
+/* An empty line under the preview takes no room in the test build. */
+.editorNext figcaption:empty {
+  display: none;
+}
+
+/* ---------- timeline (design, card v01) ----------
+   Used only while the 'design' switch is on: word labels, lanes with no fill and a thin line between them,
+   clips not made in a dotted outline, a grip to trim the selected clip, an ink playhead with a round head. */
+
+.txPanel {
+  box-sizing: border-box;
+  height: 204px;
+  padding: 11px 15px 7px 11px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+
+.txScroll {
+  height: 100%;
+  overflow: auto;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+  scrollbar-width: thin;
+}
+
+.txRows {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 100%;
+}
+
+.txLane {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 24px;
+}
+
+.txRuler {
+  height: 20px;
+}
+
+.txClips {
+  height: 48px;
+}
+
+.txLine::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--border-light);
+}
+
+.txLab {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  flex: none;
+  align-items: center;
+  align-self: stretch;
+  width: 68px;
+  background: var(--bg-card);
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.txTrack {
+  position: relative;
+  flex: 1 1 auto;
+  height: 100%;
+}
+
+.txTick {
+  position: absolute;
+  top: 0;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.txShot {
+  position: absolute;
+  top: 0;
+  box-sizing: border-box;
+  width: 40px;
+  height: 24px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 5px;
+  background: var(--bg-surface);
+  cursor: pointer;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &[aria-pressed='true'] {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 1px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+}
+
+.txShotOpen {
+  border: 1px dotted var(--border-strong);
+  background: none;
+}
+
+.txClipBox {
+  position: absolute;
+  top: 0;
+  height: 48px;
+}
+
+.txClip {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 5px;
+  background: var(--bg-surface);
+  font: inherit;
+  cursor: pointer;
+
+  img,
+  video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &[aria-pressed='true'] {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 1px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* Not made yet: the shot's picture at 40% inside round dots. */
+.txTodo {
+  border: 1px dotted var(--border-strong);
+  background: none;
+
+  img {
+    opacity: 0.4;
+  }
+}
+
+.txFrame {
+  position: absolute;
+  inset: 0;
+}
+
+.txTag {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: rgba(22, 24, 29, 0.72);
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+/* A quote that waits for an answer: its price at the top of the clip. */
+.txPrice {
+  top: 4px;
+  bottom: auto;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.txDots {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+
+  i {
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: txWalk 1.2s ease-in-out infinite;
+  }
+
+  i:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+
+  i:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+}
+
+@keyframes txWalk {
+  0%,
+  100% { opacity: 0.25; }
+  40% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .txDots i {
+    animation: none;
+  }
+}
+
+.txGrip {
+  position: absolute;
+  top: 4px;
+  right: 0;
+  bottom: 4px;
+  width: 6px;
+  border-radius: 3px;
+  background: var(--text-primary);
+  box-shadow: 0 0 0 1px var(--bg-card);
+  cursor: ew-resize;
+  touch-action: none;
+
+  &[aria-disabled='true'] {
+    background: var(--text-faint);
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+}
+
+.txTip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: var(--text-primary);
+  color: var(--bg-card);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.txItem {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  height: 24px;
+  padding: 0 7px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: left;
+  white-space: nowrap;
+
+  svg {
+    color: var(--text-faint);
+  }
+}
+
+.txItemButton {
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+}
+
+.txWords {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.txFix {
+  flex: none;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* An empty lane offers its first item on hover or focus. */
+.txAdd {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  opacity: 0;
+  cursor: pointer;
+
+  .txLane:hover &,
+  &:focus-visible {
+    opacity: 1;
+  }
+
+  &:hover {
+    color: var(--text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: -2px;
+  }
+}
+
+.txHead {
+  position: absolute;
+  top: 12px;
+  bottom: 0;
+  z-index: 2;
+  width: 1px;
+  background: var(--text-primary);
+  pointer-events: none;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -3.5px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-primary);
+  }
+}
+
+/* ---------- a small menu at a point (right-click on a shot or a clip) ---------- */
+
+.menu {
+  position: fixed;
+  z-index: 60;
+  display: grid;
+  gap: 2px;
+  box-sizing: border-box;
+  width: 240px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--bg-card);
+  box-shadow: var(--shadow-float);
+  color: var(--text-primary);
+}
+
+.menuItem {
+  display: block;
+  height: 32px;
+  padding: 0 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  line-height: 16px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--bg-hover);
+  }
+
+  &[aria-checked='true'] {
+    background: var(--bg-surface);
+    font-weight: 500;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: -2px;
+  }
+
+  &:disabled {
+    color: var(--text-muted);
+    cursor: default;
+  }
+}
+
+.menuDanger:not(:disabled) {
+  color: var(--danger);
+}

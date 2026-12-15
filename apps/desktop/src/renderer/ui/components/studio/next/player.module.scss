@@ -1,0 +1,134 @@
+/* The film's play control, the "not made yet" label on the preview and the seeking ruler (card v01, 11 Dec).
+   Used only while the 'design' test switch is on. */
+
+.transport {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  min-height: 32px;
+  margin-top: 8px;
+}
+
+.side {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.docked {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+}
+
+.sideEnd {
+  justify-content: flex-end;
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.play,
+.ghost {
+  display: grid;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  color: var(--text-secondary);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    color: var(--text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    color: var(--text-faint);
+    cursor: default;
+  }
+}
+
+.play {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-card);
+}
+
+.ghost {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+
+  &:hover:not(:disabled),
+  &[aria-pressed='true'] {
+    background: var(--bg-hover);
+  }
+
+  &[aria-pressed='true'] {
+    color: var(--text-primary);
+  }
+}
+
+.ghostOff {
+  color: var(--text-faint);
+}
+
+.ghosts {
+  display: flex;
+}
+
+.time {
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.timeTotal {
+  color: var(--text-muted);
+}
+
+.notMade {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 8px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: rgba(22, 24, 29, 0.6);
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 16px;
+  pointer-events: none;
+}
+
+.ruler {
+  border-radius: 5px;
+  cursor: default;
+  touch-action: none;
+  user-select: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+}

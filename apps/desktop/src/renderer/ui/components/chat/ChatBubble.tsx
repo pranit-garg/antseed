@@ -12,6 +12,9 @@ import { RoutedModelIndicator } from './RoutedModelIndicator';
 import { ImageGenerationPlaceholder } from './ImageGenerationPlaceholder';
 import type { ChatMessage, ContentBlock } from './chat-shared';
 import { splitStudioMessage } from '../../../modules/studio/track-view';
+import viewStyles from '../views/ChatView.module.scss';
+import { clipRequestRow } from './clipRequest';
+import { studioDayMonth, studioMessageTime } from '../studio/next/cardScope';
 import {
   buildChatMetaParts,
   formatToolExecutionLabel,
@@ -702,6 +705,8 @@ function renderAssistantBlocks(blocks: ContentBlock[], options: AssistantBlockOp
     }
 
     flushGroups();
+    // A quiet chat skips filler between steps ("…"): it reads as a broken reply.
+    if (quietWork && block.type === 'text' && /^[\s.…·]*$/.test(String(block.text ?? ''))) return;
     nodes.push(renderBlock(block, index, streaming, messagePrefix, conversationId, highlightQuery, activeHighlight, blockUnsafePaymentInstructions));
   });
 
@@ -959,6 +964,26 @@ function CopyResponseButton({ content }: { content: unknown }) {
   );
 }
 
+/** Studio's chat, 11 Dec design: a request the editor sent shows as one line; the whole message is one click away. */
+function ClipRequestRow({ summary, text, highlightQuery, activeHighlight }: { summary: string; text: string; highlightQuery?: string; activeHighlight?: boolean }) {
+  const [shown, setShown] = useState<boolean | null>(null);
+  // A search match inside the folded part opens it, until the user folds it again.
+  const open = shown ?? Boolean(highlightQuery);
+  return (
+    <div>
+      <div className={viewStyles.clipRequestTitle}>Clip request</div>
+      {open ? (
+        <MarkdownContent text={text} highlightQuery={highlightQuery} activeHighlight={activeHighlight} />
+      ) : (
+        <div className={viewStyles.clipRequestSummary}>{summary}</div>
+      )}
+      <button type="button" className={viewStyles.clipRequestToggle} aria-expanded={open} onClick={() => setShown(!open)}>
+        {open ? 'Show less' : 'Show full message'}
+      </button>
+    </div>
+  );
+}
+
 type StudioChip = { label: string; context: string };
 
 /** A user message sent with a Studio selection keeps it as a chip, as in the composer; the agent gets the full line. */
@@ -987,9 +1012,15 @@ type ChatBubbleProps = {
   searchActive?: boolean;
   /** Show that the agent is working, not the commands it runs or its reasoning: for a chat beside something people make, like a Studio project. */
   quietWork?: boolean;
+  /** Studio's chat with the design switch on: one quiet line under a reply, and editor requests folded to a row. */
+  studioDesign?: boolean;
+  /** "Claude Opus 5.5 from Banter", for the quiet line. Null when the chat does not know it. */
+  replySource?: string | null;
+  /** Hover text of the quiet line: the raw ids and any reroute. */
+  replyTitle?: string | null;
 };
 
-export function ChatBubble({ message, streaming = false, onOpenPreview, conversationId, searchQuery, searchActive, quietWork = false }: ChatBubbleProps) {
+export function ChatBubble({ message, streaming = false, onOpenPreview, conversationId, searchQuery, searchActive, quietWork = false, studioDesign = false, replySource = null, replyTitle = null }: ChatBubbleProps) {
   const metaParts = useMemo(() => buildChatMetaParts(message), [message]);
   const hasStreamingBlocks = useMemo(
     () =>
@@ -1031,6 +1062,18 @@ export function ChatBubble({ message, streaming = false, onOpenPreview, conversa
       </span>
     ) : null;
 
+    if (studioDesign) {
+      const userText = typeof userContent === 'string'
+        ? userContent
+        : Array.isArray(userContent) && (userContent as ContentBlock[]).every((block) => block.type === 'text')
+          ? (userContent as ContentBlock[]).map((block) => String(block.text || '')).join('\n\n')
+          : null;
+      const row = userText === null ? null : clipRequestRow(userText);
+      if (row !== null && userText !== null) {
+        return <>{chipNode}<ClipRequestRow summary={row.summary} text={userText} highlightQuery={searchQuery} activeHighlight={searchActive} /></>;
+      }
+    }
+
     if (typeof userContent === 'string') {
       return <>{chipNode}{userContent ? <MarkdownContent text={userContent} highlightQuery={searchQuery} activeHighlight={searchActive} /> : null}</>;
     }
@@ -1040,23 +1083,32 @@ export function ChatBubble({ message, streaming = false, onOpenPreview, conversa
     }
 
     return <div className="chat-bubble-content">{JSON.stringify(message.content)}</div>;
-  }, [message, isStreamingBubble, messagePrefix, onOpenPreview, conversationId, searchQuery, searchActive, quietWork]);
+  }, [message, isStreamingBubble, messagePrefix, onOpenPreview, conversationId, searchQuery, searchActive, quietWork, studioDesign]);
+
+  const replyDay = studioDesign && message.role === 'assistant' ? studioDayMonth(studioMessageTime(message) ?? Number.NaN) : '';
+  const replyMeta = replyDay || replySource ? (
+    <div className={viewStyles.replyMeta} title={replyTitle ?? undefined}>
+      <span>{replyDay}</span>
+      {replySource ? <span className={viewStyles.replyMetaSource}>{replySource}</span> : null}
+    </div>
+  ) : null;
+  const studioClass = studioDesign ? ` ${message.role === 'user' ? viewStyles.studioBubbleOwn : viewStyles.studioBubbleReply}` : '';
 
   const bubbleMeta =
-    metaParts.length > 0 && !isStreamingBubble ? (
+    metaParts.length > 0 && !isStreamingBubble && !studioDesign ? (
       <span className={styles.chatBubbleStats}>{metaParts.join(' · ')}</span>
     ) : null;
 
   return (
-    <div className={`${styles.chatBubble} ${message.role === 'user' ? styles.own : styles.other}`}>
+    <div className={`${styles.chatBubble} ${message.role === 'user' ? styles.own : styles.other}${studioClass}`}>
       {bubbleMeta}
       <div>{content}</div>
-      {message.role !== 'user' && !isStreamingBubble ? (
+      {message.role === 'user' || isStreamingBubble ? null : studioDesign ? replyMeta : (
         <div className={styles.messageActions}>
           <CopyResponseButton content={message.content} />
           <RoutedModelIndicator message={message} />
         </div>
-      ) : null}
+      )}
     </div>
   );
 }

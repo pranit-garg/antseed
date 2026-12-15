@@ -10,6 +10,7 @@ import {
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   ArrowRight01Icon,
+  Film01Icon,
   Folder01Icon,
   GitBranchIcon,
   MoreVerticalIcon,
@@ -21,7 +22,8 @@ import { formatUsdcAmount } from '../../core/format';
 import { shallowEqual, useUiSelector } from '../hooks/useUiSelector';
 import { useActions } from '../hooks/useActions';
 import type { ConversationFlags } from '../../types/bridge';
-import { buildChatSections, compareByActivity, folderName, projectFolder, updatedAt, type ChatSection } from './chat-list-sections';
+import { buildChatSections, compareByActivity, filmNameMap, folderName, projectFolder, updatedAt, type ChatSection } from './chat-list-sections';
+import { studioNext } from './studio/next/flags';
 import styles from './ChatListPanel.module.scss';
 
 type ConvRecord = Record<string, unknown>;
@@ -503,9 +505,27 @@ export function ChatListPanel({ onOpenConversation, onOpenConversationDeleted, h
 
   // Pinned, then one group per project folder, then other chats; each newest
   // first. Archived chats sit folded below.
+  // Studio design: a film's chats sit under the film's name, not its folder name.
+  const design = studioNext('design');
+  const [filmNames, setFilmNames] = useState<ReadonlyMap<string, string> | undefined>(undefined);
+  const conversationCount = allConversations.length;
+  useEffect(() => {
+    let live = true;
+    if (design) {
+      void window.antseedDesktop?.studioList?.()
+        .then((result) => {
+          if (live && result.ok && result.data) setFilmNames(filmNameMap(result.data));
+        })
+        .catch(() => {});
+    }
+    return () => { live = false; };
+  }, [design, conversationCount]);
   const sections = useMemo(
-    () => buildChatSections(allConversations, { defaultWorkspace: chatWorkspaceDefaultPath }),
-    [allConversations, chatWorkspaceDefaultPath],
+    () => buildChatSections(allConversations, {
+      defaultWorkspace: chatWorkspaceDefaultPath,
+      filmNames: design ? filmNames : undefined,
+    }),
+    [allConversations, chatWorkspaceDefaultPath, design, filmNames],
   );
   // With nothing pinned, no projects and nothing archived, the list stays flat.
   const flat = sections.length === 1 && sections[0]!.kind === 'chats';
@@ -538,7 +558,7 @@ export function ChatListPanel({ onOpenConversation, onOpenConversationDeleted, h
 
   const renderSection = (section: ChatSection) => {
     const collapsed = collapsedSections.has(section.key);
-    const icon = section.kind === 'pinned' ? PinIcon : section.kind === 'project' ? Folder01Icon : null;
+    const icon = section.kind === 'pinned' ? PinIcon : section.kind === 'project' ? (section.film ? Film01Icon : Folder01Icon) : null;
     const activity = section.conversations.some((conv) => sendingConvIds.has(getConversationId(conv))
       || approvalConvIds.has(getConversationId(conv)));
     return (

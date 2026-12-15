@@ -23,7 +23,7 @@ import {
 } from '../../shared/studio-track.js';
 import { parseStudioBoard, STUDIO_MEDIA_TOOLS_MISSING, sumStudioCost } from '../../shared/studio.js';
 import { createStudioProject, getStudioProject } from './store.js';
-import { detectStudioMediaTools, editStudioTrack, ingestStudioDeliveries, readStudioTrack, studioCanUndo, STUDIO_TRACK_TOO_LARGE } from './track.js';
+import { detectStudioMediaTools, editStudioTrack, ingestStudioDeliveries, readStudioTrack, studioCanRedo, studioCanUndo, STUDIO_TRACK_TOO_LARGE } from './track.js';
 
 const files = (...names: string[]) => ({ has: (file: string) => names.includes(file), seconds: () => 4 });
 const all = files('stills/a.png', 'stills/b.png', 'stills/c.png', 'stills/new.png', 'clips/one.mp4', 'clips/two.mp4');
@@ -312,7 +312,17 @@ test('trim, deliveries, undo and export work on real files', async (t) => {
   track = (await editStudioTrack(dir, { type: 'undo' })).track;
   assert.equal(track.anchors[1]!.image, a2!.image);
   assert.equal(track.anchors[0]!.clip!.then, null);
+  // Redo brings the Extend back; Undo again steps back; a new edit ends what Redo can bring back.
+  assert.equal(await studioCanRedo(dir), true);
+  track = (await editStudioTrack(dir, { type: 'redo' })).track;
+  assert.equal(track.anchors[0]!.clip!.then, 'extend');
+  assert.equal(track.anchors[1]!.image, frame);
+  assert.equal(await studioCanRedo(dir), false);
+  track = (await editStudioTrack(dir, { type: 'undo' })).track;
+  assert.equal(track.anchors[0]!.clip!.then, null);
   track = (await editStudioTrack(dir, { type: 'then', anchor: a1!.id, then: 'cut' })).track;
+  assert.equal(await studioCanRedo(dir), false, 'a new edit clears redo');
+  await assert.rejects(editStudioTrack(dir, { type: 'redo' }), /Nothing to redo/);
 
   const result = await editStudioTrack(dir, { type: 'export' });
   const exported = result.track.exports.at(-1)!;

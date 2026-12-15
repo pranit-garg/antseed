@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import styles from './WalkingAnt.module.scss';
-import { pickThinkingPhrase } from './thinking-phrases';
-import { formatThinkingStatus, SLOW_AFTER_MS } from './thinking-status';
+import { ANT_PHRASES, pickPhrase, pickThinkingPhrase } from './thinking-phrases';
+import { formatThinkingStatus, SLOW_AFTER_MS, SLOW_MESSAGE } from './thinking-status';
+import { statusLine, statusStep } from './chatStatus';
 
 type WalkingAntProps = {
   /** A real step of the request (paying, switching mode); shown instead of a meme. */
@@ -10,6 +11,8 @@ type WalkingAntProps = {
   startedAt?: number | null;
   /** Seeds the first meme; tests pass it to get stable markup. */
   initialPhrase?: string;
+  /** The run waits on the user (a step to allow): never blame the provider. */
+  waitingOnYou?: boolean;
 };
 
 /** How often the meme changes while no real step is shown. */
@@ -26,12 +29,22 @@ export function formatElapsed(ms: number): string {
 }
 
 /** What the ant's line says after `elapsedMs`: a meme or the real step, then the slow note after 30 s. */
-export function antLine({ elapsedMs, phaseLabel, phrase }: { elapsedMs: number; phaseLabel?: string | null; phrase: string }) {
-  const slow = elapsedMs >= SLOW_AFTER_MS;
+export function antLine({ elapsedMs, phaseLabel, phrase, waitingOnYou = false, slowAfterMs = SLOW_AFTER_MS, slowMessage = SLOW_MESSAGE }: {
+  elapsedMs: number;
+  phaseLabel?: string | null;
+  phrase: string;
+  waitingOnYou?: boolean;
+  /** When the slow note takes over. */
+  slowAfterMs?: number;
+  /** The slow note; null for work that is meant to take long (a clip being made). */
+  slowMessage?: string | null;
+}) {
+  const note = !waitingOnYou && elapsedMs >= slowAfterMs ? slowMessage : null;
+  const slow = note !== null;
   return {
     slow,
-    shown: formatThinkingStatus(slow, phaseLabel ?? phrase),
-    spoken: formatThinkingStatus(slow, phaseLabel ?? 'Thinking'),
+    shown: note ?? formatThinkingStatus(false, phaseLabel ?? phrase),
+    spoken: note ?? formatThinkingStatus(false, phaseLabel ?? 'Thinking'),
     timer: elapsedMs >= SHOW_TIMER_AFTER_MS ? ` · ${formatElapsed(elapsedMs)}` : '',
   };
 }
@@ -61,7 +74,7 @@ export function rerollsOnPhaseExit(prev: string | null | undefined, next: string
  * Screen readers hear only the steady "Thinking" or the real step, never the
  * memes.
  */
-export function WalkingAnt({ phaseLabel, startedAt, initialPhrase }: WalkingAntProps) {
+export function WalkingAnt({ phaseLabel, startedAt, initialPhrase, waitingOnYou = false }: WalkingAntProps) {
   const [mountedAt] = useState(() => Date.now());
   const [now, setNow] = useState(mountedAt);
   const [turnPhrase, setTurnPhrase] = useState(() => initialPhrase ?? pickThinkingPhrase());
@@ -80,7 +93,7 @@ export function WalkingAnt({ phaseLabel, startedAt, initialPhrase }: WalkingAntP
 
   useEffect(() => (phaseLabel ? undefined : startPhraseRotation(setTurnPhrase)), [phaseLabel]);
 
-  const line = antLine({ elapsedMs: elapsed, phaseLabel, phrase: turnPhrase });
+  const line = antLine({ elapsedMs: elapsed, phaseLabel, phrase: turnPhrase, waitingOnYou });
 
   /*
    * Original path 4 (legs) split into two independent paths:
@@ -180,5 +193,77 @@ l-36 76 -57 15 c-127 36 -224 43 -349 26z" />
         {line.timer}
       </span>
     </div>
+  );
+}
+
+/**
+ * Studio's chat, 11 Dec design: the words of the ant's own line above the message box. The real step first,
+ * an ant line in turns after 20 s on one step, then the timer. Never a slow note: a clip takes minutes.
+ * Screen readers hear only the real step.
+ */
+export function AntStatusLine({ phaseLabel, startedAt, waitingOnYou, phrases }: {
+  phaseLabel: string | null;
+  startedAt: number | null;
+  /** A step waits for the user's yes: no ant lines, no timer. */
+  waitingOnYou: boolean;
+  phrases: readonly string[];
+}) {
+  const [mountedAt] = useState(() => Date.now());
+  const [now, setNow] = useState(mountedAt);
+  const step = statusStep({ phase: phaseLabel, waitingOnYou, amountUsd: null });
+  const [stepStart, setStepStart] = useState(() => ({ step, at: startedAt ?? mountedAt }));
+
+  useEffect(() => startAntClock(() => setNow(Date.now())), []);
+  useEffect(() => {
+    setStepStart((current) => (current.step === step ? current : { step, at: Date.now() }));
+  }, [step]);
+
+  const line = statusLine({
+    step,
+    stepElapsedMs: stepStart.step === step ? Math.max(0, now - stepStart.at) : 0,
+    elapsedMs: Math.max(0, now - (startedAt ?? mountedAt)),
+    waitingOnYou,
+    phrases,
+  });
+  return (
+    <>
+      <span className={styles.srOnly} role="status">{step}</span>
+      <span className={styles.statusStep} aria-hidden="true">{line.text}</span>
+      {line.timer ? <span className={styles.statusTimer} aria-hidden="true">{line.timer}</span> : null}
+    </>
+  );
+}
+
+/**
+ * The same line as the walking ant (a line or the real step, then the timer), without the small ant: the big ant
+ * over the chat box says it in a speech bubble, so there is one ant on screen (Studio test build). `phrases` swaps in
+ * the ant's own lines; the timer sits apart in quiet figures, with no dot before it.
+ */
+export function AntSpeech({ phaseLabel, startedAt, waitingOnYou = false, phrases = ANT_PHRASES }: Omit<WalkingAntProps, 'initialPhrase'> & { phrases?: readonly string[] }) {
+  const [mountedAt] = useState(() => Date.now());
+  const [now, setNow] = useState(mountedAt);
+  const [turnPhrase, setTurnPhrase] = useState(() => pickPhrase(phrases));
+  const prevPhaseRef = useRef<string | null | undefined>(phaseLabel);
+
+  useEffect(() => startAntClock(() => setNow(Date.now())), []);
+  useEffect(() => {
+    const prev = prevPhaseRef.current;
+    prevPhaseRef.current = phaseLabel;
+    if (rerollsOnPhaseExit(prev, phaseLabel)) setTurnPhrase((current) => pickPhrase(phrases, current));
+  }, [phaseLabel, phrases]);
+  useEffect(() => {
+    if (phaseLabel) return undefined;
+    const id = setInterval(() => setTurnPhrase((current) => pickPhrase(phrases, current)), PHRASE_EVERY_MS);
+    return () => clearInterval(id);
+  }, [phaseLabel, phrases]);
+
+  const elapsedMs = Math.max(0, now - (startedAt ?? mountedAt));
+  const line = antLine({ elapsedMs, phaseLabel, phrase: turnPhrase, waitingOnYou });
+  return (
+    <>
+      <span className={styles.srOnly} role="status">{line.spoken}</span>
+      <span aria-hidden="true">{line.shown}</span>
+      {line.timer ? <span className={styles.speechTimer} aria-hidden="true">{formatElapsed(elapsedMs)}</span> : null}
+    </>
   );
 }

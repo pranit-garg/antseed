@@ -1,5 +1,5 @@
 import type * as GatewayTypes from '../shared/gateway-types.js';
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import type { RuntimeMode, RuntimeProcessState } from './runtime/process-manager.js';
 import type { ConnectedAppsState } from './connected-apps/patching/connection.js';
 import type { TelegramBridgeStatus } from './telegram/bridge.js';
@@ -79,7 +79,7 @@ type InstallUpdateResult =
   | { ok: true }
   | { ok: false; error: string; details: string; hint?: string };
 
-type ChatPermissionMode = 'manual' | 'full';
+type ChatPermissionMode = 'manual' | 'auto' | 'full';
 type ToolApprovalDecision = 'allow_once' | 'always_allow' | 'deny';
 type ToolApprovalRequest = {
   id: string;
@@ -97,6 +97,7 @@ type ToolApprovalRequest = {
   subject: string;
   alwaysAllowLabel: string;
   canAlwaysAllow: boolean;
+  autoReason?: string;
 };
 
 // NOTE: Source of truth lives in apps/desktop/src/main/chat/stream-stop.ts
@@ -261,6 +262,19 @@ const api = {
   },
   studioOpenFolder(id: string): Promise<{ ok: boolean; error?: string }> {
     return ipcRenderer.invoke('studio:open-folder', { id });
+  },
+  studioRename(id: string, name: string): Promise<{ ok: boolean; error?: string }> {
+    return ipcRenderer.invoke('studio:rename', { id, name });
+  },
+  studioDuplicate(id: string): Promise<{ ok: boolean; data?: StudioProjectSummary; error?: string }> {
+    return ipcRenderer.invoke('studio:duplicate', { id });
+  },
+  studioDelete(id: string): Promise<{ ok: boolean; error?: string }> {
+    return ipcRenderer.invoke('studio:delete', { id });
+  },
+  /** The path on this computer of a file the user dropped or picked. */
+  pathForFile(file: Parameters<typeof webUtils.getPathForFile>[0]): string {
+    return webUtils.getPathForFile(file);
   },
   openExternalUrl(url: string): Promise<{ ok: boolean; error?: string }> {
     return ipcRenderer.invoke('desktop:open-external-url', url) as Promise<{ ok: boolean; error?: string }>;

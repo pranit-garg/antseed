@@ -4,7 +4,8 @@ import { CHAT_DATA_DIR } from './paths.js';
 
 const CHAT_SETTINGS_FILE = path.join(CHAT_DATA_DIR, 'settings.json');
 
-export type ChatPermissionMode = 'manual' | 'full';
+/** Ask first, Auto (safe steps run, spending waits for a yes; test builds) or Full access. */
+export type ChatPermissionMode = 'manual' | 'auto' | 'full';
 export type ToolApprovalDecision = 'allow_once' | 'always_allow' | 'deny';
 
 export type ToolApprovalRequest = {
@@ -24,6 +25,8 @@ export type ToolApprovalRequest = {
   subject: string;
   alwaysAllowLabel: string;
   canAlwaysAllow: boolean;
+  /** In Auto: why this one still asks. */
+  autoReason?: string;
 };
 
 export type ChatPeerSettings = {
@@ -49,7 +52,7 @@ const DEFAULT_CHAT_GLOBAL_SETTINGS: ChatGlobalSettings = {
 let chatSettingsCache: ChatGlobalSettings | null = null;
 
 export function normalizePermissionMode(value: unknown): ChatPermissionMode {
-  return value === 'full' ? 'full' : 'manual';
+  return value === 'full' || value === 'auto' ? value : 'manual';
 }
 
 function normalizeScopeId(modelId: string | null | undefined): string | null {

@@ -200,6 +200,42 @@
   min-height: 0;
 }
 
+/* Studio's chat is narrow (test builds): access, model and seller stay on one row. The seller is just its icon
+   on Auto, the access label drops to one word when room runs out, and a long model name ellipsizes last. */
+.meta-one-row {
+  container: chat-meta / inline-size;
+  padding: 8px 12px;
+}
+
+.meta-one-row .chat-input-meta-left {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.meta-one-row .service-switcher-anchor {
+  display: contents;
+}
+
+.permission-label-short {
+  display: none;
+}
+
+@container chat-meta (max-width: 358px) {
+  .meta-one-row .permission-label-long {
+    display: none;
+  }
+
+  .meta-one-row .permission-label-short {
+    display: inline;
+  }
+}
+
+@container chat-meta (max-width: 330px) {
+  .meta-one-row .permission-mode-chevron {
+    display: none;
+  }
+}
+
 .chat-container {
   display: flex;
   flex-direction: row;
@@ -614,6 +650,20 @@ $slow-note-width: 33em;
   font-weight: 500;
 }
 
+.permission-mode-option-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.permission-mode-option-hint {
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  line-height: 1.35;
+  white-space: normal;
+}
+
 .permission-mode-option-check {
   color: var(--accent-green);
   font-size: 13px;
@@ -780,6 +830,105 @@ $slow-note-width: 33em;
   width: 100%;
 }
 
+/* ===================================================================
+   Studio chat, 11 Dec design (only applied with the design switch on)
+   =================================================================== */
+
+/* One quiet line under a reply: the day on the left, model and seller on the right. */
+.reply-meta {
+  margin-top: 8px;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font: 400 12px/16px var(--font-sans);
+  color: var(--text-muted);
+}
+
+.reply-meta-source {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+}
+
+/* Doubled so they win over the bubble's own module whatever the load order. */
+.studio-bubble-own.studio-bubble-own {
+  padding: 12px 16px;
+  border-radius: 11px;
+  font: 400 14px/20px var(--font-sans);
+}
+
+.studio-bubble-reply.studio-bubble-reply {
+  font: 400 14px/20px var(--font-sans);
+}
+
+/* A request the editor sent, folded to one line. */
+.clip-request-title {
+  font: 500 14px/20px var(--font-sans);
+  color: var(--text-primary);
+}
+
+.clip-request-summary {
+  font: 400 13px/20px var(--font-sans);
+  color: var(--text-secondary);
+}
+
+.clip-request-toggle {
+  display: block;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  font: 400 12px/16px var(--font-sans);
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* Next steps when the agent is idle. */
+.next-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 16px;
+}
+
+.next-chip {
+  height: 28px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  border-radius: 5px;
+  background: var(--surface-chip);
+  font: 400 13px/16px var(--font-sans);
+  color: var(--text-primary);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--bg-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+}
+
 /* The empty chat sits on the field's watercolor. */
 .chat-main-art {
   background: url('../../../assets/v4/field/chat-day.jpg') center bottom / cover no-repeat;
@@ -884,6 +1033,329 @@ $slow-note-width: 33em;
   max-width: fit-content;
   margin-left: auto;
   margin-right: auto;
+}
+
+/* ===================================================================
+   Studio chat, 11 Dec design: the ant's own line, Stop, one message box
+   =================================================================== */
+
+/* The ant's line: 40 px directly above the message box. The right side stays clear for the ant picture. */
+.status-strip {
+  flex: none;
+  height: 40px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 88px;
+}
+
+/* The ant has its own line now, so the list no longer keeps room for it. */
+.chat-main:has(.status-strip) .chat-messages {
+  padding-bottom: 16px;
+}
+
+.chat-input-area-design {
+  padding-top: 0;
+
+  .chat-input-row {
+    padding: 12px 12px 8px;
+    border-radius: 11px 11px 0 0;
+    box-shadow: none;
+  }
+
+  .chat-input-meta {
+    padding: 0 12px 12px;
+    border-top: 0;
+    border-radius: 0 0 11px 11px;
+    background: var(--chat-input-bg);
+  }
+
+  .chat-text-input {
+    min-height: 20px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .chat-send-btn {
+    min-width: 32px;
+    height: 32px;
+    padding: 0 8px;
+
+    &:focus-visible {
+      outline: 2px solid var(--text-primary);
+      outline-offset: 2px;
+    }
+  }
+
+  .chat-context-chip {
+    gap: 4px;
+    padding: 2px 4px 2px 2px;
+    border: 0;
+    border-radius: 5px;
+    background: var(--surface-chip);
+    color: var(--text-primary);
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .chat-context-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 3px;
+  }
+
+  .chat-context-remove {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border-radius: 5px;
+
+    &:focus-visible {
+      outline: 2px solid var(--text-primary);
+      outline-offset: 1px;
+    }
+  }
+}
+
+/* Stop takes Send's place while the agent works: ink, never red or green. */
+.chat-stop-btn {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  cursor: pointer;
+
+  &:hover {
+    opacity: 0.88;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* ===================================================================
+   11 Dec design: the access control and its menu (design switch only)
+   =================================================================== */
+
+.access-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 6px 0 8px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--text-secondary);
+  font: 500 13px/16px var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--bg-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.62;
+  }
+
+  &[aria-expanded='true'] .access-chevron {
+    transform: rotate(180deg);
+  }
+}
+
+/* Bypass stays visible after the menu closes: the yellow tag. */
+.access-pill-bypass,
+.access-pill-bypass:hover:not(:disabled) {
+  background: var(--note-bg);
+  color: var(--accent-yellow);
+}
+
+.access-chevron {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-muted);
+}
+
+.access-pill-bypass .access-chevron {
+  color: inherit;
+}
+
+@container chat-meta (max-width: 330px) {
+  .meta-one-row .access-chevron {
+    display: none;
+  }
+}
+
+.access-menu,
+.access-confirm {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 30;
+  width: 288px;
+  max-width: calc(100vw - 32px);
+  border-radius: 6px;
+  background: var(--bg-card);
+  box-shadow: 0 0 0 1px var(--border), var(--shadow);
+}
+
+.access-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+}
+
+.access-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--bg-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: -2px;
+  }
+}
+
+.access-row-selected {
+  background: var(--bg-hover);
+}
+
+.access-row-icon {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.access-row-text {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+
+.access-row-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 16px;
+  font: 500 13px/16px var(--font-sans);
+  color: var(--text-primary);
+}
+
+.access-row-end {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.access-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 6px 0 4px;
+  border-radius: 5px;
+  background: var(--note-bg);
+  color: var(--accent-yellow);
+  font: 500 12px/16px var(--font-sans);
+}
+
+.access-row-hint {
+  display: block;
+  margin-top: 2px;
+  font: 400 12px/16px var(--font-sans);
+  color: var(--text-muted);
+}
+
+.access-mono {
+  font-family: var(--font-mono, monospace);
+  font-variant-numeric: tabular-nums;
+}
+
+.access-confirm {
+  padding: 16px;
+}
+
+.access-confirm-title {
+  font: 500 13px/16px var(--font-sans);
+  color: var(--text-primary);
+}
+
+.access-confirm-body {
+  margin: 4px 0 0;
+  font: 400 12px/16px var(--font-sans);
+  color: var(--text-muted);
+}
+
+.access-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.access-confirm-go,
+.access-confirm-cancel {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  font: 500 13px/16px var(--font-sans);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+}
+
+.access-confirm-go {
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+
+  &:hover {
+    opacity: 0.88;
+  }
+}
+
+.access-confirm-cancel {
+  background: none;
+  color: var(--text-primary);
+
+  &:hover {
+    background: var(--bg-hover);
+  }
 }
 
 /* Calm notice for a request the gateway could not pay for: amber dot, one

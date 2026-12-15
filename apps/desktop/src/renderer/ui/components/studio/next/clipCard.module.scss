@@ -1,0 +1,509 @@
+/* The clip card and the clip stage (cards v01 and v02, 11 Dec). Used only with the 'design' switch on. */
+
+.num {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+}
+
+/* ---------- card: four rows ---------- */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 16px;
+}
+
+.r1 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  height: 20px;
+}
+
+.title {
+  flex: none;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.sub {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.takes {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.take {
+  position: relative;
+  width: 48px;
+  height: 27px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 5px;
+  background: var(--bg-surface);
+  cursor: pointer;
+
+  video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &[data-used] {
+    outline: 2px solid var(--text-primary);
+    outline-offset: -2px;
+  }
+
+  &[aria-pressed='true'],
+  &:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+}
+
+.takeTag {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: rgb(22 24 29 / 0.72);
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.prompt {
+  display: block;
+  width: 100%;
+  height: 41px;
+  box-sizing: border-box;
+  padding: 0;
+  resize: none;
+  border: 0;
+  border-bottom: 1px solid var(--border-light);
+  outline: none;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+
+  &:focus {
+    border-bottom-color: var(--text-primary);
+  }
+
+  &::placeholder {
+    color: var(--text-muted);
+  }
+
+  &:disabled,
+  &:disabled::placeholder {
+    color: var(--text-faint);
+  }
+}
+
+.r3,
+.r4 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  min-height: 28px;
+}
+
+.chip {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+  height: 28px;
+  box-sizing: border-box;
+  padding: 0 8px 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+
+  svg {
+    flex: none;
+    color: var(--text-muted);
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--bg-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.chipToggle {
+  padding: 0 10px;
+}
+
+.chipOn,
+.chipOn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--bg-surface);
+}
+
+.chipAsk {
+  border-style: dotted;
+  border-color: var(--border-strong);
+}
+
+.chipLabel {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.note {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.help {
+  display: -webkit-box;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.btn {
+  display: inline-flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+  height: 28px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    background: var(--bg-surface);
+    color: var(--text-muted);
+    cursor: default;
+  }
+}
+
+.ghost,
+.ghost:disabled {
+  border-color: var(--border-strong);
+  background: none;
+  color: var(--text-primary);
+}
+
+.textBtn,
+.textBtn:disabled {
+  padding: 0 8px;
+  background: none;
+  color: var(--text-secondary);
+}
+
+.ghost:disabled,
+.textBtn:disabled {
+  color: var(--text-muted);
+}
+
+/* ---------- stage: a clip not made yet, or being made ---------- */
+
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 11px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 16px;
+}
+
+.pair {
+  display: grid;
+  flex: none;
+  grid-template-columns: var(--fw) 96px var(--fw);
+}
+
+.frame {
+  display: block;
+  width: var(--fw);
+  height: var(--fh);
+  border-radius: 5px;
+  background: var(--border);
+  object-fit: cover;
+}
+
+.conn {
+  position: relative;
+  height: var(--fh);
+}
+
+.dur {
+  position: absolute;
+  top: calc(50% - 24px);
+  right: 0;
+  left: 0;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.dot {
+  position: absolute;
+  top: calc(50% - 1px);
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+
+/* Three ink dots walk from the start frame to the end slot, one 8 px step every 150 ms. */
+.walker {
+  position: absolute;
+  inset: 0;
+  animation: clipWalk 1350ms steps(9, end) infinite;
+
+  .dot {
+    background: var(--text-primary);
+  }
+}
+
+@keyframes clipWalk {
+  to { transform: translateX(72px); }
+}
+
+.makingWord {
+  position: absolute;
+  top: calc(50% + 8px);
+  right: 0;
+  left: 0;
+  display: none;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--fw);
+  height: var(--fh);
+  box-sizing: border-box;
+  padding: 0 12px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+
+  svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    fill: none;
+    stroke: var(--text-faint);
+    stroke-width: 1;
+    stroke-dasharray: 0.01 3.99;
+    stroke-linecap: round;
+  }
+}
+
+.name {
+  grid-column: 1;
+  margin-top: 8px;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nameEnd {
+  grid-column: 3;
+}
+
+.status {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: center;
+  margin: 16px 0 0;
+  padding: 0 16px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.statusOn {
+  color: var(--text-primary);
+}
+
+.time {
+  color: var(--text-muted);
+}
+
+/* ---------- two takes side by side ---------- */
+
+.compare {
+  flex-direction: row;
+  gap: 8px;
+  padding: 16px;
+}
+
+.compareItem {
+  display: grid;
+  flex: 1 1 0;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
+
+.compareVideo {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+  background: var(--btn-bg);
+  object-fit: contain;
+}
+
+.compareFoot {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 28px;
+  color: var(--text-secondary);
+  font-size: 12px;
+
+  > span {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+/* ---------- a storyboard tile while its clip is made: three dots along the bottom edge ---------- */
+
+.tileDots {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  left: 4px;
+  height: 4px;
+  pointer-events: none;
+}
+
+.tileWalker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  gap: 4px;
+  animation: clipTileWalk 1200ms steps(8, end) infinite;
+
+  span {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--text-primary);
+  }
+}
+
+@keyframes clipTileWalk {
+  to { left: calc(100% - 20px); }
+}
+
+.tileWord {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: none;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .walker,
+  .tileWalker {
+    display: none;
+    animation: none;
+  }
+
+  .makingWord,
+  .tileWord {
+    display: block;
+  }
+
+  .tileDots {
+    height: 16px;
+  }
+}

@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { ANTSEED_HOME_DIR } from '../chat/paths.js';
 import {
@@ -6,8 +6,10 @@ import {
   isStudioProjectId,
   normalizeStudioPath,
   parseStudioBoard,
+  sumStudioCost,
   STUDIO_BOARD_FILE,
   STUDIO_PROJECT_FILE,
+  studioAudioMimeType,
   studioBoardFiles,
   studioMediaKind,
   type StudioBoard,
@@ -15,7 +17,7 @@ import {
   type StudioProjectSummary,
 } from '../../shared/studio.js';
 import { emptyStudioTrack, STUDIO_DELIVERIES_DIR, STUDIO_TRACK_FILE, type StudioTrack } from '../../shared/studio-track.js';
-import { addTrackFiles, readStudioTrack, resolveProjectFile, scanStudioMedia, studioCanUndo, studioFolder, studioLibrary, studioMediaTools } from './track.js';
+import { addTrackFiles, readStudioTrack, resolveProjectFile, scanStudioMedia, studioCanRedo, studioCanUndo, studioFolder, studioJobs, studioLibrary, studioMediaTools } from './track.js';
 
 export const STUDIO_DIR = path.join(ANTSEED_HOME_DIR, 'studio');
 
@@ -75,7 +77,7 @@ async function readBoard(id: string, root: string): Promise<{ board: StudioBoard
 
 export async function resolveStudioFile(id: string, filePath: unknown, root: string = STUDIO_DIR): Promise<string | null> {
   const relative = normalizeStudioPath(filePath);
-  if (!isStudioProjectId(id) || !relative || !studioMediaKind(relative)) return null;
+  if (!isStudioProjectId(id) || !relative || (!studioMediaKind(relative) && !studioAudioMimeType(relative))) return null;
   // A project folder that is a link, or leads out of the Studio folder, serves nothing.
   const dir = await studioFolder(id, root).catch(() => null);
   return dir ? (await resolveProjectFile(dir, relative))?.file ?? null : null;
@@ -103,6 +105,18 @@ async function readTrackSafely(id: string, root: string): Promise<{ track: Studi
   }
 }
 
+const MAX_HOME_STILLS = 8;
+
+/** The home card's counts for a track film: clips leave every shot but the last, and a clip is made once it has a version in use. */
+function trackProgress(track: StudioTrack): { clipCount: number; clipsMade: number; spentUsd: number } {
+  const clips = track.anchors.slice(0, -1).map((anchor) => anchor.clip);
+  return {
+    clipCount: clips.length,
+    clipsMade: clips.filter((clip) => clip !== null && clip.use !== null).length,
+    spentUsd: sumStudioCost(track.spent),
+  };
+}
+
 async function readProject(id: string, root: string): Promise<{ summary: StudioProjectSummary; board: StudioBoard; boardError: string | null; track: StudioTrack | null; trackError: string | null } | null> {
   const project = await readProjectFile(id, root);
   if (!project) return null;
@@ -114,13 +128,18 @@ async function readProject(id: string, root: string): Promise<{ summary: StudioP
   const modifiedAt = Math.max(boardModifiedAt, trackModifiedAt);
   const stills = track ? track.anchors.map((anchor) => anchor.image) : board.shots.map((shot) => shot.still);
   let cover: StudioProjectSummary['cover'] = null;
+  const pictures: string[] = [];
   for (const still of stills) {
+    if (pictures.length >= MAX_HOME_STILLS) break;
     const version = still ? await fileVersion(id, still, root) : null;
     if (still && version !== null) {
-      cover = { path: still, version };
-      break;
+      if (!cover) cover = { path: still, version };
+      pictures.push(still);
     }
   }
+  const progress = track
+    ? trackProgress(track)
+    : { clipCount: board.shots.length, clipsMade: board.shots.filter((shot) => shot.clip !== null).length, spentUsd: sumStudioCost(board.spent) };
   return {
     summary: {
       id,
@@ -130,6 +149,8 @@ async function readProject(id: string, root: string): Promise<{ summary: StudioP
       conversationId: project.conversationId,
       shotCount: track ? track.anchors.length : board.shots.length,
       cover,
+      ...progress,
+      stills: pictures,
     },
     board,
     boardError: error,
@@ -190,8 +211,10 @@ export async function getStudioProject(id: string, root: string = STUDIO_DIR): P
     library: studioLibrary(project.track, media),
     notices: [],
     canUndo: project.track ? await studioCanUndo(projectDir(id, root)) : false,
+    canRedo: project.track ? await studioCanRedo(projectDir(id, root)) : false,
     files,
     mediaTools: await studioMediaTools(),
+    jobs: project.track ? await studioJobs(projectDir(id, root)) : [],
   };
 }
 
@@ -213,6 +236,42 @@ export async function createStudioProject(name: unknown, root: string = STUDIO_D
     return { id, name: cleanName, createdAt: now, updatedAt: now, conversationId: null, shotCount: 0, cover: null };
   }
   throw new Error('Too many projects share this name. Choose another name.');
+}
+
+/** Writes a new name into the film's project file. Its folder and id stay as they are. */
+export async function renameStudioProject(id: unknown, name: unknown, root: string = STUDIO_DIR): Promise<void> {
+  const cleanName = typeof name === 'string' ? name.trim().replace(/\s+/g, ' ').slice(0, 120) : '';
+  if (!isStudioProjectId(id)) throw new Error('Film not found.');
+  if (!cleanName) throw new Error('Give the film a name.');
+  const project = await readProjectFile(id, root);
+  if (!project) throw new Error('Film not found.');
+  await writeProjectFile(id, root, { ...project, name: cleanName });
+}
+
+/** Copies the film's folder to a new id, with " copy" added to the name and no chat attached. */
+export async function duplicateStudioProject(id: unknown, root: string = STUDIO_DIR, now: number = Date.now()): Promise<StudioProjectSummary> {
+  if (!isStudioProjectId(id)) throw new Error('Film not found.');
+  const project = await readProjectFile(id, root);
+  if (!project) throw new Error('Film not found.');
+  // A folder that is a link, or leads out of the Studio folder, is not copied.
+  await studioFolder(id, root);
+  const name = `${project.name.slice(0, 115).trimEnd()} copy`;
+  const base = slugifyStudioName(name);
+  for (let attempt = 1; attempt <= 200; attempt += 1) {
+    const copyId = attempt === 1 ? base : `${base.slice(0, 44)}-${String(attempt)}`;
+    try {
+      await mkdir(projectDir(copyId, root));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'EEXIST') continue;
+      throw error;
+    }
+    await cp(projectDir(id, root), projectDir(copyId, root), { recursive: true });
+    await writeProjectFile(copyId, root, { name, createdAt: now, conversationId: null });
+    const copy = await readProject(copyId, root);
+    if (!copy) throw new Error('Could not duplicate the film.');
+    return copy.summary;
+  }
+  throw new Error('Too many films share this name. Rename the film, then duplicate it.');
 }
 
 export function studioProjectDir(id: string, root: string = STUDIO_DIR): string | null {

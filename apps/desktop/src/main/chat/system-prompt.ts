@@ -63,14 +63,16 @@ Antseed documentation (use web_fetch on these URLs only when the user asks about
 export function buildVprSystemPrompt(
   basePrompt: string | undefined,
   workspaceDir?: string,
-  permissionMode: 'manual' | 'full' = 'manual',
+  permissionMode: 'manual' | 'auto' | 'full' = 'manual',
 ): string {
   const resolvedBasePrompt = basePrompt?.trim() ? basePrompt.trim() : VPR_SYSTEM_PROMPT;
   const trimmedWorkspace = workspaceDir?.trim();
   const workspaceLine = trimmedWorkspace ? `\n- Current workspace: ${trimmedWorkspace}` : '';
   const permissionLine = permissionMode === 'full'
     ? '\n- Full access mode is enabled for this peer. Use available tools directly when they are helpful; do not ask for separate permission before running commands or editing files.'
-    : '';
+    : permissionMode === 'auto'
+      ? '\n- Auto access mode is on. Reading files, gateway catalog and price checks (GET), and saving inside the workspace run without asking. A gateway request that sends a body (and can spend) runs without asking only in your reply to a message where the user said yes to its price. Anything else (other websites, files outside the workspace, other programs) asks the user first. Plain commands run sooner: functions, case statements, subshells and heredocs always ask.'
+      : '';
 
   return `${resolvedBasePrompt}
 

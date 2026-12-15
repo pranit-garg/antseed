@@ -56,6 +56,7 @@ import {
   isToolPermissionAutoAllowed,
   requiresToolApproval,
 } from './tool-policy.js';
+import { autoModeDecision, saidYes } from './auto-mode.js';
 import {
   buildAttachmentPromptText,
   extractAttachmentImages,
@@ -228,7 +229,7 @@ export function createStreamingRunner(ctx: StreamingRunContext) {
     const emitRunEvent = runEventEmitter(sendToRenderer, options);
     const trimmedMessage = userMessage.trim();
     const requestedPermissionMode: ChatPermissionMode | null = (
-      permissionModeInput === 'manual' || permissionModeInput === 'full'
+      permissionModeInput === 'manual' || permissionModeInput === 'auto' || permissionModeInput === 'full'
         ? normalizePermissionMode(permissionModeInput)
         : null
     );
@@ -348,6 +349,9 @@ export function createStreamingRunner(ctx: StreamingRunContext) {
     }
     const settingsManager = SettingsManager.create(chatWorkspaceDir, CHAT_AGENT_DIR);
     const cutReplies = cutReplyGuard(gatewayModel.maxTokens);
+    // Auto: set once the shell's gateway relay exists (below); the approval step runs only after that.
+    let autoGateway: { url: string; token: string } | null = null;
+    const spendApproved = saidYes(trimmedMessage);
     const toolApprovalExtension = (pi: ExtensionAPI) => {
       pi.on('message_end', (event) => {
         if (event.message.role === 'assistant') cutReplies.replyEnded(event.message.stopReason);
@@ -362,6 +366,20 @@ export function createStreamingRunner(ctx: StreamingRunContext) {
         const input = event.input && typeof event.input === 'object'
           ? event.input as Record<string, unknown>
           : {};
+        let autoReason: string | undefined;
+        if (permissionMode === 'auto') {
+          const auto = autoModeDecision(event.toolName, input, {
+            workspace: chatWorkspaceDir,
+            gatewayUrl: autoGateway?.url ?? null,
+            spendApproved,
+            env: {
+              ...process.env,
+              ...(autoGateway ? { ANTSEED_PROXY_URL: autoGateway.url, ANTSEED_API_KEY: autoGateway.token } : {}),
+            },
+          });
+          if (auto.allowed) return undefined;
+          autoReason = auto.reason;
+        }
         const description = describeToolApproval(event.toolName, input, permissionModel);
         if (isToolPermissionAutoAllowed(description.permissionKey)) {
           return undefined;
@@ -380,6 +398,7 @@ export function createStreamingRunner(ctx: StreamingRunContext) {
           modelId: serviceId,
           modelName: modelLabel,
           ...description,
+          ...(autoReason ? { autoReason } : {}),
         });
 
         if (decision === 'always_allow') {
@@ -411,6 +430,7 @@ export function createStreamingRunner(ctx: StreamingRunContext) {
     await resourceLoader.reload();
 
     const shellGateway = await grantShellGateway(endpoint);
+    autoGateway = { url: shellGateway.url, token: shellGateway.token };
     revokeShellGateway = shellGateway.revoke;
     // Revoked however the run ends, a failure while setting up the session included.
     revokers.push(shellGateway.revoke);

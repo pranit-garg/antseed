@@ -1,0 +1,15 @@
+/* Studio design (11 Dec review): the small tag after a sidebar nav label.
+   Only rendered with the 'design' test switch on. Neutral, never green. */
+.navTag {
+  flex-shrink: 0;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--surface-chip);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: 0;
+  white-space: nowrap;
+}

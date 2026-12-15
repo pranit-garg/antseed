@@ -25,6 +25,8 @@ import { VprHeaderActions } from './vpr/VprHeaderActions';
 import { PrivacySwitchDialog } from './vpr/PrivacyToggle';
 import { setPrivateNight } from '../lib/theme';
 import styles from './VprShell.module.scss';
+import designStyles from './VprShellDesign.module.scss';
+import { studioNext } from './studio/next/flags';
 import { usePrivateMode } from '../hooks/usePrivateMode';
 
 /* Views built on VprPage carry Help and API keys inside their pinned header,
@@ -312,6 +314,7 @@ export function SidebarNavItem({ entry, active, collapsed, onSelectView, childre
   children?: React.ReactNode;
 }) {
   const { view, nav } = entry;
+  const design = studioNext('design');
   return (
     <button
       type="button"
@@ -323,6 +326,7 @@ export function SidebarNavItem({ entry, active, collapsed, onSelectView, childre
     >
       <HugeiconsIcon icon={nav.icon} size={18} strokeWidth={1.7} />
       <span className={styles.navLabel}>{nav.label}</span>
+      {design && nav.tag && !collapsed ? <span className={designStyles.navTag}>{nav.tag}</span> : null}
       {children}
     </button>
   );

@@ -1,10 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { constants, type Dirent } from 'node:fs';
-import { copyFile, lstat, mkdir, readdir, readFile, realpath, rename, stat, writeFile } from 'node:fs/promises';
+import { copyFile, lstat, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { STUDIO_BOARD_FILE, STUDIO_MEDIA_TOOLS_MISSING, studioBoardFiles, studioMediaKind, type StudioBoard } from '../../shared/studio.js';
+import { parseAudioPath, STUDIO_BOARD_FILE, STUDIO_MEDIA_TOOLS_MISSING, studioBoardFiles, studioMediaKind, type StudioBoard, type StudioJob } from '../../shared/studio.js';
 import {
   addStudioExport,
   anchorName,
@@ -13,6 +14,7 @@ import {
   applyTrackEdit,
   emptyStudioTrack,
   exportCheck,
+  filmSpans,
   isStudioAgentEditRequest,
   isUserOnlyStudioEdit,
   libraryUseOf,
@@ -20,15 +22,21 @@ import {
   parseStudioAgentEdit,
   parseStudioDelivery,
   parseStudioTrack,
+  STUDIO_ASPECT_RATIOS,
   STUDIO_DELIVERIES_DIR,
+  STUDIO_END_CARD_SECONDS,
+  STUDIO_EXPORT_SIZES,
   STUDIO_TRACK_FILE,
   trackFromBoard,
   TrackEditError,
   undoTo,
+  voiceCaptionLines,
   type IngestRecord,
   type StudioDelivery,
   type StudioEditResult,
+  type StudioExportOptions,
   type StudioLibraryItem,
+  type StudioTextPictures,
   type StudioTrack,
   type TrackEdit,
   type TrackFiles,
@@ -39,6 +47,8 @@ const run = promisify(execFile);
 const queue = createSerialQueue();
 
 const HISTORY_FILE = 'track.history.json';
+/** The states Undo stepped back from, newest last; any other change to the track clears it. */
+const REDO_FILE = 'track.redo.json';
 const HISTORY_LIMIT = 30;
 const MAX_TRACK_BYTES = 2 * 1024 * 1024;
 const MAX_HISTORY_BYTES = MAX_TRACK_BYTES * 4;
@@ -120,6 +130,26 @@ async function saveTrack(dir: string, track: StudioTrack, previous: StudioTrack 
   const json = trackJson(track);
   if (previous) await writeAtomic(dir, HISTORY_FILE, historyJson([...await readHistory(dir), previous]));
   await writeAtomic(dir, STUDIO_TRACK_FILE, json);
+  // Any change other than Undo or Redo (an edit, a delivery) ends what Redo can bring back.
+  await clearRedo(dir);
+}
+
+/** Whether Redo has a step to bring back. */
+export async function studioCanRedo(dir: string): Promise<boolean> {
+  return (await readRedo(dir)).length > 0;
+}
+
+async function readRedo(dir: string): Promise<unknown[]> {
+  try {
+    const raw = await readJson(path.join(dir, REDO_FILE), MAX_HISTORY_BYTES);
+    return Array.isArray(raw) ? raw.slice(-HISTORY_LIMIT) : [];
+  } catch {
+    return [];
+  }
+}
+
+async function clearRedo(dir: string): Promise<void> {
+  await rm(path.join(dir, REDO_FILE), { force: true });
 }
 
 /** A file inside the project folder, by its project path: its real path and time, or null when it is missing or leads outside the folder. */
@@ -138,7 +168,8 @@ export async function resolveProjectFile(dir: string, relative: string): Promise
 /** Every file the track uses, used or exported, and the files an edit, a delivery or a storyboard names. */
 function namedFiles(track: StudioTrack | null, extra: readonly unknown[]): string[] {
   const used = track ? libraryUseOf(track) : null;
-  return [...(used?.inUse ?? []), ...(used?.earlier ?? []), ...(track?.exports ?? []), ...extra.filter((file): file is string => typeof file === 'string')];
+  const sound = track ? [track.sound.music, track.sound.voice?.file].filter((file): file is string => typeof file === 'string') : [];
+  return [...(used?.inUse ?? []), ...(used?.earlier ?? []), ...(track?.exports ?? []), ...sound, ...extra.filter((file): file is string => typeof file === 'string')];
 }
 
 /**
@@ -147,7 +178,7 @@ function namedFiles(track: StudioTrack | null, extra: readonly unknown[]): strin
  */
 async function addNamedFiles(dir: string, media: Map<string, number>, files: readonly string[]): Promise<void> {
   for (const file of new Set(files)) {
-    if (media.has(file) || !studioMediaKind(file)) continue;
+    if (media.has(file) || (!studioMediaKind(file) && !parseAudioPath(file))) continue;
     const found = await resolveProjectFile(dir, file);
     // Only under its own name, as the scan lists it: a folder that ignores case or a link would give one file two names.
     if (found?.name === file) media.set(file, found.modifiedAt);
@@ -192,6 +223,8 @@ export function studioLibrary(track: StudioTrack | null, media: Map<string, numb
   const use = track ? libraryUseOf(track) : { inUse: new Set<string>(), earlier: new Set<string>() };
   const exports = new Set(track?.exports ?? []);
   return [...media.entries()]
+    // Sound files (music, the voiceover) are the Sound panel's, not the picture library's.
+    .filter(([file]) => studioMediaKind(file) !== null)
     .map(([file, version]): StudioLibraryItem => ({
       file,
       kind: studioMediaKind(file)!,
@@ -268,34 +301,362 @@ async function saveFrame(dir: string, video: string, at: number): Promise<string
   throw new TrackEditError('The end frame could not be saved.');
 }
 
-const CANVAS: Record<string, [number, number]> = { '16:9': [1920, 1080], '9:16': [1080, 1920], '1:1': [1080, 1080] };
+const END_CARD_SECONDS = STUDIO_END_CARD_SECONDS;
+const SAMPLE_RATE = 48_000;
 
-async function exportFilm(dir: string, track: StudioTrack, media: Map<string, number>): Promise<string> {
-  const { blockers } = exportCheck(track);
+/** Whether the video file has a sound track (ffprobe missing or unreadable: no). */
+async function hasAudioStream(file: string): Promise<boolean> {
+  try {
+    const { stdout } = await run('ffprobe', ['-v', 'error', '-protocol_whitelist', 'file', ...inputFormat(file), '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'csv=p=0', file], { timeout: 20_000 });
+    return stdout.trim().length > 0;
+  } catch {
+    return false;
+  }
+}
+
+let drawtextSupport: Promise<boolean> | null = null;
+
+/** Whether this ffmpeg can draw text (it needs libfreetype; most builds, Homebrew's included, have it). */
+function ffmpegDrawsText(): Promise<boolean> {
+  drawtextSupport ??= run('ffmpeg', ['-hide_banner', '-filters'], { timeout: 10_000, maxBuffer: 4 * 1024 * 1024 })
+    .then(({ stdout }) => /\sdrawtext\s/.test(stdout), () => false);
+  return drawtextSupport;
+}
+
+const FONT_CANDIDATES: Record<'sans' | 'heavy' | 'serif', string[]> = {
+  sans: ['/System/Library/Fonts/Supplemental/Arial Bold.ttf', '/Library/Fonts/Arial Bold.ttf', '/System/Library/Fonts/Helvetica.ttc', 'C:/Windows/Fonts/arialbd.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'],
+  heavy: ['/System/Library/Fonts/Supplemental/Arial Black.ttf', '/Library/Fonts/Arial Black.ttf', '/System/Library/Fonts/Supplemental/Arial Bold.ttf', 'C:/Windows/Fonts/ariblk.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'],
+  serif: ['/System/Library/Fonts/Supplemental/Georgia Bold Italic.ttf', '/System/Library/Fonts/Supplemental/Georgia Italic.ttf', '/Library/Fonts/Georgia Italic.ttf', 'C:/Windows/Fonts/georgiai.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'],
+};
+
+async function fontFile(kind: 'sans' | 'heavy' | 'serif'): Promise<string | null> {
+  for (const candidate of FONT_CANDIDATES[kind]) {
+    if (await exists(candidate)) return candidate;
+  }
+  return null;
+}
+
+/** A value inside single quotes in a filter graph: only a quote needs care there. */
+function quoted(value: string): string {
+  return `'${value.replace(/\\/g, '/').replace(/'/g, "'\\''")}'`;
+}
+
+type TextDraw = { textfile: string; font: string | null; size: number; x: string; y: string; from: number; to: number; box?: boolean; fade?: boolean; border?: boolean };
+
+function drawtext(draw: TextDraw): string {
+  const parts = [
+    `textfile=${quoted(draw.textfile)}`,
+    'expansion=none',
+    ...(draw.font ? [`fontfile=${quoted(draw.font)}`] : []),
+    `fontsize=${String(Math.round(draw.size))}`,
+    'fontcolor=white',
+    `x=${draw.x}`,
+    `y=${draw.y}`,
+    `enable=${quoted(`between(t,${draw.from.toFixed(2)},${draw.to.toFixed(2)})`)}`,
+  ];
+  if (draw.box) parts.push('box=1', 'boxcolor=black@0.55', `boxborderw=${String(Math.round(draw.size * 0.35))}`);
+  else parts.push('shadowcolor=black@0.6', 'shadowx=0', `shadowy=${String(Math.max(2, Math.round(draw.size / 18)))}`);
+  if (draw.border) parts.push('borderw=2', 'bordercolor=black@0.35');
+  if (draw.fade) {
+    const fade = Math.min(0.4, (draw.to - draw.from) / 3);
+    parts.push(`alpha=${quoted(`if(lt(t,${(draw.from + fade).toFixed(2)}),(t-${draw.from.toFixed(2)})/${fade.toFixed(2)},if(gt(t,${(draw.to - fade).toFixed(2)}),(${draw.to.toFixed(2)}-t)/${fade.toFixed(2)},1))`)}`);
+  }
+  return `drawtext=${parts.join(':')}`;
+}
+
+/**
+ * Lines of text, each centred on its own, stacked from `top` (a filter expression) down: drawtext never wraps,
+ * and centres a block of several lines only as one left-aligned box.
+ */
+async function drawLines(lines: string[], textFile: (value: string) => Promise<string>, draw: Omit<TextDraw, 'textfile' | 'x' | 'y'> & { top: (blockHeight: number) => string }): Promise<string[]> {
+  const step = Math.round(draw.size * (draw.box ? 1.55 : 1.22));
+  const top = draw.top(step * lines.length);
+  const out: string[] = [];
+  for (const [index, line] of lines.entries()) {
+    out.push(drawtext({ ...draw, textfile: await textFile(line), x: '(w-text_w)/2', y: `${top}+${String(index * step)}` }));
+  }
+  return out;
+}
+
+/** Text broken into lines of about `width` characters at spaces, for drawtext, which never wraps by itself. */
+function wrapLine(value: string, width: number): string {
+  const lines: string[] = [];
+  let line = '';
+  for (const word of value.split(/\s+/)) {
+    if (line && line.length + 1 + word.length > width) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = line ? `${line} ${word}` : word;
+    }
+  }
+  if (line) lines.push(line);
+  return lines.join('\n');
+}
+
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+/** Most text pictures an export takes: a title, a long voiceover's captions and the end card fit well inside it. */
+const MAX_TEXT_PICTURES = 120;
+const MAX_TEXT_PICTURE_BASE64 = 12 * 1024 * 1024;
+
+/** A PNG sent as base64 and its size from its header, or null when it is anything else. */
+function pngFrom(value: unknown): { png: Buffer; width: number; height: number } | null {
+  if (typeof value !== 'string' || value.length === 0 || value.length > MAX_TEXT_PICTURE_BASE64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(value)) return null;
+  const png = Buffer.from(value, 'base64');
+  if (png.length < 24 || !png.subarray(0, 8).equals(PNG_SIGNATURE) || png.toString('latin1', 12, 16) !== 'IHDR') return null;
+  return { png, width: png.readUInt32BE(16), height: png.readUInt32BE(20) };
+}
+
+type TextPictures = { layers: Array<{ png: Buffer; x: number; y: number; from: number; to: number; fade: boolean }>; endCard: Buffer | null };
+
+/**
+ * The editor's pictures of the export's text, checked: made for this frame size, each a PNG that fits inside the
+ * frame where it is placed, at sensible times. Null when none were sent or any of them is wrong, so the export
+ * falls back to ffmpeg drawing the text instead of laying something odd over the film.
+ */
+export function readTextPictures(value: StudioTextPictures | undefined, width: number, height: number): TextPictures | null {
+  if (!value || typeof value !== 'object' || value.width !== width || value.height !== height || !Array.isArray(value.layers)) return null;
+  if (value.layers.length > MAX_TEXT_PICTURES) return null;
+  const layers: TextPictures['layers'] = [];
+  for (const layer of value.layers as unknown[]) {
+    if (!layer || typeof layer !== 'object') return null;
+    const item = layer as Record<string, unknown>;
+    const picture = pngFrom(item['png']);
+    const { x, y, from, to } = item;
+    if (!picture || !Number.isInteger(x) || !Number.isInteger(y) || typeof from !== 'number' || typeof to !== 'number') return null;
+    const left = x as number;
+    const top = y as number;
+    if (left < 0 || top < 0 || left + picture.width > width || top + picture.height > height) return null;
+    if (!Number.isFinite(from) || !Number.isFinite(to) || from < 0 || to <= from || to > 24 * 3600) return null;
+    layers.push({ png: picture.png, x: left, y: top, from, to, fade: item['fade'] === true });
+  }
+  let endCard: Buffer | null = null;
+  if (value.endCard !== undefined && value.endCard !== null) {
+    const card = pngFrom(value.endCard);
+    if (!card || card.width !== width || card.height !== height) return null;
+    endCard = card.png;
+  }
+  return { layers, endCard };
+}
+
+export type StudioExportPlan = { args: string[]; output: string; seconds: number; notes: string[]; textDir: string | null };
+
+/**
+ * The ffmpeg run for an export: each clip (or, for a draft, a shot's picture) fitted to the shape, joined in
+ * order, then the title, the captions and the end card drawn on, and the clips' own sound, the music and the
+ * voiceover mixed under it. Text goes through files, so nothing the user typed is read as a filter.
+ */
+export async function planStudioExport(dir: string, track: StudioTrack, media: Map<string, number>, options: StudioExportOptions = {}, now: Date = new Date()): Promise<StudioExportPlan> {
+  const { blockers } = exportCheck(track, options);
   if (blockers.length > 0) throw new TrackEditError(blockers[0]!);
-  const missing = track.anchors.find((anchor) => anchor.clip?.use && !media.has(anchor.clip.use));
-  if (missing) throw new TrackEditError(`${missing.clip!.use!} is missing from the project folder.`);
-  const [width, height] = CANVAS[track.aspectRatio] ?? CANVAS['16:9']!;
-  const clips = track.anchors.flatMap((anchor) => anchor.clip?.use ? [anchor.clip] : []);
-  // The whitelist is an input option: each clip gets its own.
-  const inputs = clips.flatMap((clip) => ['-protocol_whitelist', 'file', ...inputFormat(clip.use!), '-i', path.join(dir, clip.use!)]);
-  const parts = clips.map((clip, index) => {
-    const trim = clip.end !== null ? `trim=end=${clip.end.toFixed(3)},setpts=PTS-STARTPTS,` : '';
-    return `[${String(index)}:v:0]${trim}scale=${String(width)}:${String(height)}:force_original_aspect_ratio=decrease,pad=${String(width)}:${String(height)}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,format=yuv420p[v${String(index)}]`;
-  });
-  const join = `${clips.map((_, index) => `[v${String(index)}]`).join('')}concat=n=${String(clips.length)}:v=1:a=0[out]`;
-  await mediaDir(dir, 'exports');
-  const relative = `exports/film-${new Date().toISOString().replace(/[:.]/g, '-')}.mp4`;
-  await ffmpeg([
+  const shape = STUDIO_ASPECT_RATIOS.find((ratio) => ratio === options.shape) ?? track.aspectRatio;
+  const [width, height] = STUDIO_EXPORT_SIZES[shape] ?? STUDIO_EXPORT_SIZES['16:9']!;
+  const reframe = shape !== track.aspectRatio;
+  const spans = filmSpans(track, { stills: options.stills === true });
+  const notes: string[] = [];
+  for (const span of spans) {
+    const anchor = track.anchors[span.index]!;
+    const file = span.kind === 'clip' ? anchor.clip!.use! : anchor.image!;
+    if (!media.has(file)) throw new TrackEditError(`${file} is missing from the project folder.`);
+  }
+  const sound = options.sound !== false;
+  // Another shape keeps the whole picture, over a soft blurred fill of itself, so nothing at the edges is lost.
+  const W = String(width);
+  const H = String(height);
+  const fit = (label: string) => (reframe
+    ? `split[${label}bg][${label}fg];[${label}bg]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},boxblur=24:2,eq=brightness=-0.06[${label}b];[${label}fg]scale=${W}:${H}:force_original_aspect_ratio=decrease[${label}f];[${label}b][${label}f]overlay=(W-w)/2:(H-h)/2`
+    : `scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2`);
+  const inputs: string[] = [];
+  const filters: string[] = [];
+  const joined: string[] = [];
+  let at = 0;
+  let inputIndex = 0;
+  for (const [position, span] of spans.entries()) {
+    const anchor = track.anchors[span.index]!;
+    const clip = anchor.clip!;
+    let length = span.seconds;
+    if (span.kind === 'clip') {
+      const file = path.join(dir, clip.use!);
+      // The real length, not the one the track was told: the sound must line up with the picture.
+      if (clip.end === null) length = (await probeSeconds(file)) ?? length;
+      inputs.push('-protocol_whitelist', 'file', ...inputFormat(clip.use!), '-i', file);
+      const trim = clip.end !== null ? `trim=end=${clip.end.toFixed(3)},setpts=PTS-STARTPTS,` : '';
+      filters.push(`[${String(inputIndex)}:v:0]${trim}${fit(`s${String(position)}`)},setsar=1,fps=30,format=yuv420p[v${String(position)}]`);
+      if (sound) {
+        const clipAudio = track.sound.clipSound && await hasAudioStream(file);
+        filters.push(clipAudio
+          ? `[${String(inputIndex)}:a:0]${clip.end !== null ? `atrim=end=${clip.end.toFixed(3)},` : ''}asetpts=PTS-STARTPTS,aresample=${String(SAMPLE_RATE)},aformat=channel_layouts=stereo,volume=${track.sound.clipVolume.toFixed(2)},apad,atrim=duration=${length.toFixed(3)}[a${String(position)}]`
+          : `anullsrc=r=${String(SAMPLE_RATE)}:cl=stereo,atrim=duration=${length.toFixed(3)}[a${String(position)}]`);
+      }
+    } else {
+      inputs.push('-protocol_whitelist', 'file', '-loop', '1', '-framerate', '30', '-t', length.toFixed(3), '-i', path.join(dir, anchor.image!));
+      filters.push(`[${String(inputIndex)}:v:0]${fit(`s${String(position)}`)},setsar=1,fps=30,format=yuv420p,trim=duration=${length.toFixed(3)},setpts=PTS-STARTPTS[v${String(position)}]`);
+      if (sound) filters.push(`anullsrc=r=${String(SAMPLE_RATE)}:cl=stereo,atrim=duration=${length.toFixed(3)}[a${String(position)}]`);
+    }
+    joined.push(`[v${String(position)}]${sound ? `[a${String(position)}]` : ''}`);
+    inputIndex += 1;
+    at += length;
+  }
+  const filmSeconds = at;
+
+  const wantsTitle = options.title !== false && track.text.title.trim() !== '';
+  const wantsCaptions = options.captions !== false && track.text.captions && track.sound.voice !== null;
+  const wantsEndCard = options.endCard === true;
+  const wantsText = wantsTitle || wantsCaptions || wantsEndCard;
+  // The editor's own pictures of the text when it sent them: they look like the preview and need no font support
+  // in ffmpeg. Otherwise ffmpeg draws the text itself, when this build can.
+  const pictures = wantsText ? readTextPictures(options.text, width, height) : null;
+  const canDraw = wantsText ? await ffmpegDrawsText() : false;
+  const textOnFilm = pictures !== null || canDraw;
+  const endCardPicture = pictures?.endCard ?? null;
+  if (((wantsTitle || wantsCaptions) && !textOnFilm) || (wantsEndCard && !endCardPicture && !canDraw)) {
+    notes.push('Titles, captions and the end card were left out: this computer\'s ffmpeg cannot draw text.');
+  }
+  let textDir: string | null = null;
+  let textCount = 0;
+  const tempFile = async (extension: string, value: string | Buffer): Promise<string> => {
+    textDir ??= await mkdtemp(path.join(tmpdir(), 'antseed-studio-text-'));
+    const file = path.join(textDir, `t${String(textCount += 1)}.${extension}`);
+    await writeFile(file, value, { mode: 0o600 });
+    return file;
+  };
+  const textFile = (value: string): Promise<string> => tempFile('txt', value);
+  const still = async (png: Buffer, seconds: number): Promise<number> => {
+    inputs.push('-protocol_whitelist', 'file', '-loop', '1', '-framerate', '30', '-t', seconds.toFixed(3), '-i', await tempFile('png', png));
+    return (inputIndex += 1) - 1;
+  };
+  const short = Math.min(width, height);
+  const tall = height > width;
+  const style = track.text.style;
+  const titleFont = await fontFile(style === 'storybook' ? 'serif' : style === 'bold' ? 'heavy' : 'sans');
+  const bodyFont = await fontFile(style === 'storybook' ? 'serif' : 'sans');
+
+  // The end card: the film's last two seconds, in its shape.
+  const endCard = wantsEndCard && (endCardPicture !== null || canDraw);
+  if (endCard) {
+    const card = spans.length;
+    if (endCardPicture) {
+      const input = await still(endCardPicture, END_CARD_SECONDS);
+      filters.push(`[${String(input)}:v:0]scale=${W}:${H},setsar=1,fps=30,format=yuv420p,trim=duration=${String(END_CARD_SECONDS)},setpts=PTS-STARTPTS[v${String(card)}]`);
+    } else {
+      filters.push(`color=c=0x0f1210:s=${String(width)}x${String(height)}:d=${String(END_CARD_SECONDS)}:r=30,format=yuv420p,setsar=1,${[
+        drawtext({ textfile: await textFile('Made with Antseed Studio'), font: await fontFile('sans'), size: short * 0.06, x: '(w-text_w)/2', y: '(h-text_h)/2-h*0.03', from: 0, to: END_CARD_SECONDS + 1 }),
+        drawtext({ textfile: await textFile('antseed.com'), font: await fontFile('sans'), size: short * 0.036, x: '(w-text_w)/2', y: '(h/2)+h*0.04', from: 0, to: END_CARD_SECONDS + 1 }),
+      ].join(',')}[v${String(card)}]`);
+    }
+    if (sound) filters.push(`anullsrc=r=${String(SAMPLE_RATE)}:cl=stereo,atrim=duration=${String(END_CARD_SECONDS)}[a${String(card)}]`);
+    joined.push(`[v${String(card)}]${sound ? `[a${String(card)}]` : ''}`);
+  }
+  const total = filmSeconds + (endCard ? END_CARD_SECONDS : 0);
+  filters.push(`${joined.join('')}concat=n=${String(joined.length)}:v=1:a=${sound ? '1' : '0'}[vcat]${sound ? '[acat]' : ''}`);
+
+  // Title and captions, over the film (never over the end card).
+  const draws: string[] = [];
+  if (pictures) {
+    let current = '[vcat]';
+    for (const [index, layer] of pictures.layers.entries()) {
+      const to = Math.min(layer.to, filmSeconds);
+      const length = to - layer.from;
+      if (length <= 0.04) continue;
+      const input = await still(layer.png, length);
+      const fade = layer.fade ? Math.min(0.4, length / 3) : 0;
+      const fades = fade > 0 ? `,fade=t=in:st=0:d=${fade.toFixed(2)}:alpha=1,fade=t=out:st=${(length - fade).toFixed(2)}:d=${fade.toFixed(2)}:alpha=1` : '';
+      filters.push(`[${String(input)}:v:0]format=rgba${fades},setpts=PTS-STARTPTS+${layer.from.toFixed(3)}/TB[txt${String(index)}]`);
+      filters.push(`${current}[txt${String(index)}]overlay=x=${String(layer.x)}:y=${String(layer.y)}:eof_action=pass:enable=${quoted(`between(t,${layer.from.toFixed(2)},${to.toFixed(2)})`)}[over${String(index)}]`);
+      current = `[over${String(index)}]`;
+    }
+    filters.push(`${current}format=yuv420p[vout]`);
+  }
+  if (!pictures && canDraw && options.title !== false && track.text.title.trim()) {
+    const until = Math.min(track.text.titleSeconds, filmSeconds);
+    const big = short * (style === 'bold' ? 0.085 : 0.072);
+    const titleLines = wrapLine(track.text.title.trim(), tall ? 18 : 34).split('\n');
+    const subLines = track.text.subtitle.trim() ? wrapLine(track.text.subtitle.trim(), tall ? 32 : 60).split('\n') : [];
+    const titleStep = Math.round(big * (style === 'bold' ? 1.55 : 1.22));
+    const subSize = big * 0.48;
+    const subStep = Math.round(subSize * 1.22);
+    const block = titleStep * titleLines.length + (subLines.length > 0 ? Math.round(big * 0.35) + subStep * subLines.length : 0);
+    draws.push(...await drawLines(titleLines, textFile, { font: titleFont, size: big, from: 0, to: until, fade: true, box: style === 'bold', top: () => `(h-${String(block)})/2` }));
+    if (subLines.length > 0) {
+      draws.push(...await drawLines(subLines, textFile, { font: bodyFont, size: subSize, from: 0, to: until, fade: true, top: () => `(h-${String(block)})/2+${String(titleStep * titleLines.length + Math.round(big * 0.35))}` }));
+    }
+  }
+  if (!pictures && canDraw && options.captions !== false && track.text.captions) {
+    const size = short * (tall ? 0.05 : 0.045);
+    for (const line of voiceCaptionLines(track)) {
+      if (line.start >= filmSeconds) break;
+      const lines = wrapLine(line.text, tall ? 26 : 52).split('\n');
+      draws.push(...await drawLines(lines, textFile, { font: bodyFont, size, from: line.start, to: Math.min(line.end, filmSeconds), box: true, top: (blockHeight) => (tall ? 'h*0.70' : `h*0.88-${String(blockHeight)}`) }));
+    }
+  }
+  if (!pictures) filters.push(draws.length > 0 ? `[vcat]${draws.join(',')}[vout]` : '[vcat]null[vout]');
+
+  // Sound: the clips' own, then the music and the voice over it, never louder than the limit.
+  if (sound) {
+    const layers = ['[acat]'];
+    if (track.sound.music) {
+      if (media.has(track.sound.music)) {
+        inputs.push('-protocol_whitelist', 'file', '-i', path.join(dir, track.sound.music));
+        const fade = track.sound.musicFade ? `,afade=t=out:st=${Math.max(0, total - 2.5).toFixed(2)}:d=2.5` : '';
+        filters.push(`[${String(inputIndex)}:a:0]aresample=${String(SAMPLE_RATE)},aformat=channel_layouts=stereo,volume=${track.sound.musicVolume.toFixed(2)},apad,atrim=duration=${total.toFixed(3)}${fade}[music]`);
+        layers.push('[music]');
+        inputIndex += 1;
+      } else {
+        notes.push('The music was left out: its file is missing from the project folder.');
+      }
+    }
+    const voice = track.sound.voice;
+    if (voice) {
+      if (media.has(voice.file)) {
+        inputs.push('-protocol_whitelist', 'file', '-i', path.join(dir, voice.file));
+        const delay = Math.round(voice.start * 1000);
+        filters.push(`[${String(inputIndex)}:a:0]aresample=${String(SAMPLE_RATE)},aformat=channel_layouts=stereo,volume=${track.sound.voiceVolume.toFixed(2)},adelay=${String(delay)}|${String(delay)},apad,atrim=duration=${total.toFixed(3)}[voice]`);
+        layers.push('[voice]');
+        inputIndex += 1;
+      } else {
+        notes.push('The voiceover was left out: its file is missing from the project folder.');
+      }
+    }
+    filters.push(layers.length > 1
+      ? `${layers.join('')}amix=inputs=${String(layers.length)}:duration=first:normalize=0,alimiter=limit=0.95[aout]`
+      : '[acat]anull[aout]');
+  }
+
+  const output = `exports/film-${shape.replace(':', 'x')}-${now.toISOString().replace(/[:.]/g, '-')}.mp4`;
+  const args = [
     '-nostdin', '-v', 'error', ...inputs,
-    '-filter_complex', [...parts, join].join(';'), '-map', '[out]', '-an',
-    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-movflags', '+faststart', '-n', path.join(dir, relative),
-  ], { timeout: 15 * 60_000, maxBuffer: 4 * 1024 * 1024 });
-  return relative;
+    '-filter_complex', filters.join(';'), '-map', '[vout]',
+    ...(sound ? ['-map', '[aout]', '-c:a', 'aac', '-b:a', '192k'] : ['-an']),
+    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-movflags', '+faststart', '-t', total.toFixed(3), '-n', path.join(dir, output),
+  ];
+  return { args, output, seconds: total, notes, textDir };
+}
+
+async function exportFilm(dir: string, track: StudioTrack, media: Map<string, number>, options: StudioExportOptions = {}): Promise<{ file: string; notes: string[] }> {
+  const plan = await planStudioExport(dir, track, media, options);
+  await mediaDir(dir, 'exports');
+  try {
+    await ffmpeg(plan.args, { timeout: 15 * 60_000, maxBuffer: 4 * 1024 * 1024 });
+  } finally {
+    if (plan.textDir) await rm(plan.textDir, { recursive: true, force: true }).catch(() => undefined);
+  }
+  return { file: plan.output, notes: plan.notes };
 }
 
 function trackFiles(media: Map<string, number>, seconds: Map<string, number | null>): TrackFiles {
-  return { has: (file) => media.has(file), seconds: (file) => seconds.get(file) ?? null };
+  return {
+    has: (file) => media.has(file) && studioMediaKind(file) !== null,
+    seconds: (file) => seconds.get(file) ?? null,
+    hasAudio: (file) => media.has(file) && parseAudioPath(file) !== null,
+  };
+}
+
+/** The sound file an edit names: looked up in the project and its length read, so the track knows how long it plays. */
+async function prepareAudio(dir: string, media: Map<string, number>, seconds: Map<string, number | null>, edit: TrackEdit): Promise<void> {
+  const file = edit.type === 'voice' ? edit.file : edit.type === 'sound' && typeof edit.music === 'string' ? edit.music : null;
+  if (!file) return;
+  await addNamedFiles(dir, media, [file]);
+  if (media.has(file)) seconds.set(file, await probeSeconds(path.join(dir, file)));
 }
 
 /** What a delivery is for, in the storyboard's words: "The image for Shot 2", "Clip 1→2". */
@@ -313,7 +674,7 @@ export function editStudioTrack(dir: string, edit: TrackEdit, options: { picked?
     const previous = await readStudioTrack(dir);
     const current = previous ?? emptyStudioTrack();
     const media = await scanStudioMedia(dir);
-    await addNamedFiles(dir, media, namedFiles(current, ['file' in edit ? edit.file : null, ...(edit.type === 'convert' && options.board ? studioBoardFiles(options.board) : [])]));
+    await addNamedFiles(dir, media, namedFiles(current, ['file' in edit ? edit.file : null, ...editPictures(edit), ...(edit.type === 'sound' ? [edit.music] : []), ...(edit.type === 'convert' && options.board ? studioBoardFiles(options.board) : [])]));
     const seconds = new Map<string, number | null>();
     switch (edit.type) {
       case 'undo': {
@@ -323,6 +684,19 @@ export function editStudioTrack(dir: string, edit: TrackEdit, options: { picked?
         const restored = undoTo(parseStudioTrack(last), current);
         const json = trackJson(restored);
         await writeAtomic(dir, HISTORY_FILE, historyJson(history));
+        await writeAtomic(dir, REDO_FILE, historyJson([...await readRedo(dir), current]));
+        await writeAtomic(dir, STUDIO_TRACK_FILE, json);
+        return { track: restored };
+      }
+      case 'redo': {
+        const redo = await readRedo(dir);
+        const next = redo.pop();
+        if (next === undefined) throw new TrackEditError('Nothing to redo.');
+        // Redo is cleared by every other change, so the state it brings back follows straight on from this one.
+        const restored = parseStudioTrack(next);
+        const json = trackJson(restored);
+        await writeAtomic(dir, HISTORY_FILE, historyJson([...await readHistory(dir), current]));
+        await writeAtomic(dir, REDO_FILE, historyJson(redo));
         await writeAtomic(dir, STUDIO_TRACK_FILE, json);
         return { track: restored };
       }
@@ -362,11 +736,26 @@ export function editStudioTrack(dir: string, edit: TrackEdit, options: { picked?
         return { track };
       }
       case 'export': {
-        const stale = exportCheck(current).stale;
-        const file = await exportFilm(dir, current, media);
+        const stale = exportCheck(current, edit.options).stale;
+        const { file, notes } = await exportFilm(dir, current, media, edit.options);
         const track = addStudioExport(current, file);
         await saveTrack(dir, track, null);
-        return { track, message: stale.length > 0 ? `Exported ${file}. ${stale.join(', ')} still use${stale.length === 1 ? 's' : ''} an earlier image.` : `Exported ${file}.` };
+        const staleNote = stale.length > 0 ? ` ${stale.join(', ')} still use${stale.length === 1 ? 's' : ''} an earlier image.` : '';
+        return { track, message: `Exported ${file}.${staleNote}${notes.length > 0 ? ` ${notes.join(' ')}` : ''}` };
+      }
+      case 'music': {
+        // Music is a file the user brings: copied into music/ and laid under the whole film.
+        const source = (options.picked ?? [])[0];
+        if (!source) return { track: current };
+        if (!parseAudioPath(path.basename(source)) || !(await stat(source)).isFile()) throw new TrackEditError('Choose a sound file: MP3, M4A, WAV, AAC, OGG or FLAC.');
+        await mediaDir(dir, 'music');
+        const relative = `music/${randomUUID()}${path.extname(source).toLowerCase()}`;
+        await copyFile(source, path.join(dir, relative), constants.COPYFILE_EXCL);
+        media.set(relative, Date.now());
+        const labelled = { ...current, labels: { ...current.labels, [relative]: path.basename(source).trim().slice(0, 200) } };
+        const track = applyTrackEdit(labelled, { type: 'sound', music: relative }, trackFiles(media, seconds));
+        await saveTrack(dir, track, previous ?? current);
+        return { track };
       }
       case 'trim': {
         const anchor = current.anchors.find((entry) => entry.id === edit.anchor);
@@ -388,6 +777,10 @@ export function editStudioTrack(dir: string, edit: TrackEdit, options: { picked?
         if (media.has(edit.file)) seconds.set(edit.file, await probeSeconds(path.join(dir, edit.file)));
         break;
       }
+      case 'voice':
+      case 'sound':
+        await prepareAudio(dir, media, seconds, edit);
+        break;
       default:
         break;
     }
@@ -395,6 +788,70 @@ export function editStudioTrack(dir: string, edit: TrackEdit, options: { picked?
     await saveTrack(dir, track, previous ?? current);
     return { track };
   });
+}
+
+/** The pictures an agent edit names (cast references, look samples), so the library lookup finds them. */
+function editPictures(edit: TrackEdit): string[] {
+  if (edit.type === 'cast') return edit.member.refs;
+  if (edit.type === 'look') return edit.look?.sample ? [edit.look.sample] : [];
+  if (edit.type === 'look-samples') return edit.samples.flatMap((sample) => (sample.sample ? [sample.sample] : []));
+  return [];
+}
+
+const EDIT_COST_LABELS: Partial<Record<TrackEdit['type'], string>> = { voice: 'Voiceover', 'look-samples': 'Look samples', look: 'Film look', cast: 'Cast pictures' };
+
+/** `{"edit": {...}, "usd": 0.02, "model": "..."}`: the cost of a paid edit, as a spent line. */
+function editCost(raw: unknown, edit: TrackEdit): { label: string; detail: string; usd: number } | null {
+  const item = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, unknown> : null;
+  const usd = item?.['usd'];
+  if (typeof usd !== 'number' || !Number.isFinite(usd) || usd <= 0 || usd > 1000) return null;
+  const label = typeof item?.['label'] === 'string' && item['label'].trim() ? item['label'].trim().slice(0, 120) : EDIT_COST_LABELS[edit.type] ?? 'Agent edit';
+  const detail = typeof item?.['model'] === 'string' ? item['model'].trim().slice(0, 120) : '';
+  return { label, detail, usd };
+}
+
+/** A paid job the agent is waiting on is older than this only when it was left behind; it no longer shows as being made. */
+const JOB_STALE_MS = 30 * 60_000;
+
+/**
+ * The paid jobs the agent is waiting on. The video skill writes `<output>.job.json` right after each create and
+ * deletes it once the file is saved, so each one is a clip being made now; its name tells which clip
+ * (`clips/c4-v2.job.json`), and its time when it started.
+ */
+export async function studioJobs(dir: string, now: number = Date.now()): Promise<StudioJob[]> {
+  const jobs: StudioJob[] = [];
+  const walk = async (relative: string, depth: number): Promise<void> => {
+    if (depth > 2 || jobs.length >= 20) return;
+    let entries: Dirent[];
+    try {
+      entries = await readdir(path.join(dir, relative), { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (entry.name.startsWith('.') || jobs.length >= 20) continue;
+      const child = relative ? `${relative}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        if (!SKIPPED_DIRS.has(entry.name) && entry.name !== 'exports') await walk(child, depth + 1);
+        continue;
+      }
+      if (!entry.isFile() || !entry.name.endsWith('.job.json') || entry.name.endsWith('.failed.job.json')) continue;
+      try {
+        const info = await stat(path.join(dir, child));
+        if (now - info.mtimeMs > JOB_STALE_MS || info.size > 16 * 1024) continue;
+        const raw = JSON.parse(await readFile(path.join(dir, child), 'utf8')) as Record<string, unknown>;
+        const output = typeof raw['output'] === 'string' ? raw['output'] : child.replace(/\.job\.json$/, '.mp4');
+        const name = path.posix.basename(output);
+        const clip = /^(c[0-9]{1,6})(?:[-_.]|$)/.exec(name)?.[1] ?? null;
+        const usd = typeof raw['usd'] === 'number' && Number.isFinite(raw['usd']) && raw['usd'] >= 0 ? raw['usd'] : null;
+        jobs.push({ output: output.slice(0, 300), model: typeof raw['model'] === 'string' ? raw['model'].slice(0, 160) : '', startedAt: Math.floor(info.mtimeMs), usd, clip, seconds: typeof raw['seconds'] === 'number' && Number.isFinite(raw['seconds']) ? raw['seconds'] : null });
+      } catch {
+        // Half written, or gone: read again on the next poll.
+      }
+    }
+  };
+  await walk('', 0);
+  return jobs;
 }
 
 /** A delivery file and its key: its name, time and content, so a file written again under the same name is new. */
@@ -464,10 +921,15 @@ export function ingestStudioDeliveries(dir: string, now: number = Date.now()): P
           } else {
             // Only the edit's own refusal sets it aside; a failure to save it leaves it in the inbox.
             try {
-              await addNamedFiles(dir, media, namedFiles(null, ['file' in agentEdit ? agentEdit.file : null]));
-              track = applyTrackEdit(track, agentEdit, trackFiles(media, new Map()));
+              await addNamedFiles(dir, media, namedFiles(null, ['file' in agentEdit ? agentEdit.file : null, ...editPictures(agentEdit)]));
+              const lengths = new Map<string, number | null>();
+              await prepareAudio(dir, media, lengths, agentEdit);
+              track = applyTrackEdit(track, agentEdit, trackFiles(media, lengths));
               applied = true;
               undoable = true;
+              // What a paid edit cost (a voiceover, look samples): the agent says so beside the edit.
+              const cost = editCost(raw, agentEdit);
+              if (cost) track = { ...track, spent: [...track.spent, cost] };
             } catch (err) {
               problem = err instanceof Error ? err.message : String(err);
             }

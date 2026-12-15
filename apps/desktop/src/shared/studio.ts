@@ -48,7 +48,18 @@ export type StudioProjectSummary = {
   conversationId: string | null;
   shotCount: number;
   cover: { path: string; version: number } | null;
+  /** Clips the film has room for (one between each pair of shots). */
+  clipCount?: number;
+  /** Clips that have a clip file. Left out when the film's files do not say. */
+  clipsMade?: number;
+  /** Money spent on this film so far. Left out when the film's files do not say. */
+  spentUsd?: number;
+  /** Up to 8 shot pictures, in film order, for the home card's hover preview. */
+  stills?: string[];
 };
+
+/** A paid job the agent started and is waiting on: a clip being made now. `clip` is the clip's id when its file name says. */
+export type StudioJob = { output: string; model: string; startedAt: number; usd: number | null; clip: string | null; seconds: number | null };
 
 export type StudioProjectDetail = {
   project: StudioProjectSummary;
@@ -62,9 +73,13 @@ export type StudioProjectDetail = {
   /** Short notes about the agent's deliveries that could not be applied. */
   notices: string[];
   canUndo: boolean;
+  /** Whether Redo has a step Undo took back. */
+  canRedo?: boolean;
   files: Record<string, number>;
   /** Whether ffmpeg and ffprobe run on this computer: trimming a clip and export need them. */
   mediaTools: boolean;
+  /** Clips being made now, from the agent's job files. */
+  jobs?: StudioJob[];
 };
 
 export const STUDIO_MEDIA_TOOLS_MISSING = 'End clip here and Export need ffmpeg and ffprobe on this computer. Install them, then restart the app.';
@@ -103,10 +118,35 @@ const MIME_BY_EXTENSION: Record<string, string> = {
   webm: 'video/webm',
 };
 
+/** Sound a film uses (music, voiceover): served to the editor's players and mixed into the export, never listed as a shot or clip. */
+const AUDIO_MIME_BY_EXTENSION: Record<string, string> = {
+  mp3: 'audio/mpeg',
+  m4a: 'audio/mp4',
+  aac: 'audio/aac',
+  wav: 'audio/wav',
+  ogg: 'audio/ogg',
+  opus: 'audio/ogg',
+  flac: 'audio/flac',
+};
+
+export const STUDIO_AUDIO_EXTENSIONS = Object.keys(AUDIO_MIME_BY_EXTENSION);
+
 /** The content type of a Studio picture or video, or undefined for any other file. */
 export function studioMediaMimeType(filePath: string): string | undefined {
   const extension = filePath.slice(filePath.lastIndexOf('.') + 1).toLowerCase();
   return Object.hasOwn(MIME_BY_EXTENSION, extension) ? MIME_BY_EXTENSION[extension] : undefined;
+}
+
+/** The content type of a Studio sound file, or undefined for any other file. */
+export function studioAudioMimeType(filePath: string): string | undefined {
+  const extension = filePath.slice(filePath.lastIndexOf('.') + 1).toLowerCase();
+  return Object.hasOwn(AUDIO_MIME_BY_EXTENSION, extension) ? AUDIO_MIME_BY_EXTENSION[extension] : undefined;
+}
+
+/** A sound file's project path, or null for anything else. */
+export function parseAudioPath(value: unknown): string | null {
+  const normalized = normalizeStudioPath(value);
+  return normalized && studioAudioMimeType(normalized) ? normalized : null;
 }
 
 export function studioMediaKind(filePath: string): 'image' | 'video' | null {

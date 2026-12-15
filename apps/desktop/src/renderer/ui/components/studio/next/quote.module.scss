@@ -1,0 +1,238 @@
+/* The quote card in the Studio chat (card v03, 11 Dec). Drawn only with the "quote" and "design" switches on.
+   One flat card: the lines, then either the buttons or one line that says what happened. Nothing is boxed inside it.
+   Green is the Approve button's alone (the brand kit's action green); everything else is ink and neutral grey. */
+
+.card {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 8px 0;
+  /* 15 px and the 1 px border put the words 16 px in. */
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  text-align: left;
+  white-space: normal;
+}
+
+/* One item: its name and its price on one line, its settings under it. */
+.head {
+  display: flex;
+  column-gap: 16px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.name {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.price {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.meta {
+  margin-top: 4px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Several items: 40 px rows, then one total. */
+.rows {
+  display: grid;
+  margin: -4px 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 16px;
+  align-content: start;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 4px 0;
+}
+
+.rowName {
+  grid-row: 1;
+  grid-column: 1;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+
+.rowMeta {
+  grid-row: 2;
+  grid-column: 1;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.rowPrice {
+  grid-row: 1;
+  grid-column: 2;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.total {
+  display: flex;
+  column-gap: 16px;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid var(--border-light);
+}
+
+.totalLabel {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+/* A line of small print above or under the buttons. */
+.note {
+  margin-top: 12px;
+  color: var(--text-muted);
+}
+
+.note + .note {
+  margin-top: 4px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.actions + .note {
+  margin-top: 8px;
+}
+
+.btn {
+  flex: none;
+  box-sizing: border-box;
+  height: 32px;
+  margin: 0;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: default;
+  appearance: none;
+
+  .num {
+    font-size: 12.5px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
+.btnPrimary {
+  background: #4f7a24;
+  color: #ffffff;
+
+  &:hover:not(:disabled) {
+    background: #436a1e;
+  }
+}
+
+.btnGhost {
+  background: var(--surface-chip);
+  color: var(--text-primary);
+
+  &:hover:not(:disabled) {
+    background: var(--bg-hover);
+  }
+}
+
+.btnText {
+  padding: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+
+  &:hover:not(:disabled) {
+    color: var(--text-primary);
+  }
+}
+
+/* What happened to the quote: one quiet line, with a tick when it was paid. */
+.status {
+  display: flex;
+  column-gap: 8px;
+  align-items: flex-start;
+  margin-top: 12px;
+  color: var(--text-muted);
+}
+
+.statusIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+}
+
+.statusText {
+  display: grid;
+  row-gap: 4px;
+  min-width: 0;
+}
+
+/* After "Not now": the card folds to its name, its price and "Ask again" on one line. */
+.folded {
+  display: flex;
+  column-gap: 16px;
+  align-items: center;
+
+  .name {
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* The text button keeps its 32 px target without making the folded line taller than its words. */
+.btnFolded {
+  margin: -6px -8px;
+}

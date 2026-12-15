@@ -6,6 +6,7 @@ import {
   type StudioTrack,
   type TrackAnchor,
 } from '../../../shared/studio-track.js';
+import { studioNextAny } from '../../ui/components/studio/next/flags';
 
 export function formatSeconds(value: number): string {
   return `${(Math.round(value * 10) / 10).toString()} s`;
@@ -99,7 +100,8 @@ export function clipRequestMessage(track: StudioTrack, anchorIds: string[]): str
   return [
     `Please make ${what} for the track.`,
     ...blocks,
-    `Quote one total price first (model, length, resolution) and wait for my yes. An Extend needs a model that takes a first and a last frame; if none is offered, say so instead of falling back. Deliver each file through ${STUDIO_DELIVERIES_DIR}/ as the antseed-studio skill says.`,
+    // Test builds: the skill decides whether to wait for a yes (under Bypass permissions it does not), so the request does not say.
+    `Quote one total price first (model, length, resolution)${studioNextAny() ? '' : ' and wait for my yes'}. An Extend needs a model that takes a first and a last frame; if none is offered, say so instead of falling back. Deliver each file through ${STUDIO_DELIVERIES_DIR}/ as the antseed-studio skill says.`,
   ].join('\n\n');
 }
 
@@ -121,13 +123,15 @@ export function composerContext<T>(offered: OfferedContext<T>, dismissed: TrackS
  * The chip in the chat composer: a short label for the user, and a line for
  * the agent with the ids, files and moment it needs to find what was meant.
  */
-export function selectionContext(track: StudioTrack, selection: TrackSelection, time: number | null = null): { label: string; text: string } | null {
+export function selectionContext(track: StudioTrack, selection: TrackSelection, time: number | null = null, design = false): { label: string; text: string } | null {
+  // The new design writes the chip with commas and plain words; the line for the agent is the same either way.
+  const sep = design ? ', ' : ' · ';
   const index = track.anchors.findIndex((anchor) => anchor.id === selection.anchor);
   const anchor = track.anchors[index];
   if (!anchor) return null;
   const shot = anchorName(track, anchor.id);
   if (!selection.clip) {
-    const label = `${shot} · ${anchor.title || (anchor.image ? track.labels[anchor.image] ?? anchor.image.split('/').pop()! : 'no image yet')}`;
+    const label = `${shot}${sep}${anchor.title || (anchor.image ? track.labels[anchor.image] ?? anchor.image.split('/').pop()! : 'no image yet')}`;
     const parts = [
       `${shot}${anchor.title ? ` "${anchor.title}"` : ''} (anchor ${anchor.id})`,
       anchor.image ? `image ${anchor.image}` : 'no image yet',
@@ -156,9 +160,9 @@ export function selectionContext(track: StudioTrack, selection: TrackSelection, 
       `start ${anchor.image ?? 'none'}`,
       ending,
     ].filter(Boolean);
-    return { label: `${name} · v${String(version)}${at}`, text: `[Studio: ${parts.join(' · ')}]` };
+    return { label: design ? `${name}, take ${String(version)}${at}` : `${name} · v${String(version)}${at}`, text: `[Studio: ${parts.join(' · ')}]` };
   }
-  const then = !next ? '' : clip.then === 'cut' ? ' · Cut' : clip.then === 'extend' ? ' · Extend' : '';
+  const then = !next ? '' : clip.then === 'cut' ? `${sep}Cut` : clip.then === 'extend' ? `${sep}Extend` : '';
   const parts = [
     `${name} (clip ${clip.id})`,
     `empty, planned ${String(clip.plannedSeconds)} s`,
@@ -166,7 +170,7 @@ export function selectionContext(track: StudioTrack, selection: TrackSelection, 
     ending,
     `aspect ${track.aspectRatio}`,
   ];
-  return { label: `${name} · empty · ${String(clip.plannedSeconds)} s${then}`, text: `[Studio: ${parts.join(' · ')}]` };
+  return { label: `${name}${sep}${design ? 'not made' : 'empty'}${sep}${String(clip.plannedSeconds)} s${then}`, text: `[Studio: ${parts.join(' · ')}]` };
 }
 
 /**

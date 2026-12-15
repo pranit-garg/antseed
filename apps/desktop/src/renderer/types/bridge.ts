@@ -178,7 +178,7 @@ export type RawChatAttachment = {
   base64: string;
 };
 
-export type ChatPermissionMode = 'manual' | 'full';
+export type ChatPermissionMode = 'manual' | 'auto' | 'full';
 
 import type { ChatAiStreamDonePayload, ChatModel, ChatRoutePreview, ConversationFlags, OutgoingPrivacy } from '../../shared/chat-gateway-types.js';
 export type { ChatModel, ChatRouteCandidate, ChatRoutePreview, ConversationFlags } from '../../shared/chat-gateway-types.js';
@@ -214,6 +214,8 @@ export type ToolApprovalRequest = {
   subject: string;
   alwaysAllowLabel: string;
   canAlwaysAllow: boolean;
+  /** In Auto: why this one still asks. */
+  autoReason?: string;
 };
 
 export type PreparedChatAttachment = {
@@ -289,6 +291,13 @@ export type DesktopBridge = {
   studioGet?: (id: string) => Promise<{ ok: boolean; data?: StudioProjectDetail; error?: string }>;
   studioProjectChat?: (id: string, model?: string) => Promise<{ ok: boolean; conversationId?: string | null; error?: string }>;
   studioOpenFolder?: (id: string) => Promise<{ ok: boolean; error?: string }>;
+  studioRename?: (id: string, name: string) => Promise<{ ok: boolean; error?: string }>;
+  /** Copies the film to a new one named "<name> copy", with no chat attached. */
+  studioDuplicate?: (id: string) => Promise<{ ok: boolean; data?: StudioProjectSummary; error?: string }>;
+  /** Moves the film's folder to the system Trash. */
+  studioDelete?: (id: string) => Promise<{ ok: boolean; error?: string }>;
+  /** The path on this computer of a file the user dropped or picked. */
+  pathForFile?: (file: File) => string;
   openExternalUrl?: (url: string) => Promise<{ ok: boolean; error?: string }>;
   openTool?: (toolName: string) => Promise<{ ok: boolean; error?: string; fallback?: string }>;
   voiceTranscribe?: (audio: ArrayBuffer) => Promise<{ ok: boolean; text?: string; error?: string }>;

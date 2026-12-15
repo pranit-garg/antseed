@@ -1,9 +1,12 @@
 import { dialog, ipcMain, shell } from 'electron';
 import type { TrackEdit } from '../../shared/studio-track.js';
+import { STUDIO_AUDIO_EXTENSIONS } from '../../shared/studio.js';
 import { editStudioTrack, ingestStudioDeliveries, studioFolder } from '../studio/track.js';
 import type { PiChatEngine } from '../chat/engine-types.js';
 import {
   createStudioProject,
+  duplicateStudioProject,
+  renameStudioProject,
   getStudioProject,
   getStudioProjectBoard,
   listStudioProjects,
@@ -41,7 +44,9 @@ export function registerStudioIpc(deps: { engine: PiChatEngine }): void {
       return { ok: true };
     }
     const dir = await studioFolder(id, STUDIO_DIR);
-    const picked = edit.type === 'import'
+    const picked = edit.type === 'music'
+      ? (await dialog.showOpenDialog({ properties: ['openFile'], filters: [{ name: 'Music', extensions: STUDIO_AUDIO_EXTENSIONS }] })).filePaths
+      : edit.type === 'import'
       ? (await dialog.showOpenDialog({
         properties: edit.anchor ? ['openFile'] : ['openFile', 'multiSelections'],
         filters: [edit.anchor || edit.index !== undefined
@@ -67,6 +72,26 @@ export function registerStudioIpc(deps: { engine: PiChatEngine }): void {
     }
     const detail = await getStudioProject(id);
     return detail ? { ok: true, data: { ...detail, notices: notices.get(id) ?? [] } } : { ok: false, error: 'Project not found.' };
+  });
+
+  handle('studio:rename', async (payload: { id?: unknown; name?: unknown } | undefined) => {
+    await renameStudioProject(payload?.id, payload?.name);
+    return { ok: true };
+  });
+
+  handle('studio:duplicate', async (payload: { id?: unknown } | undefined) => (
+    { ok: true, data: await duplicateStudioProject(payload?.id) }
+  ));
+
+  // Delete moves the film's folder to the system Trash, so it can be restored. Never a hard delete.
+  handle('studio:delete', async (payload: { id?: unknown } | undefined) => {
+    const id = typeof payload?.id === 'string' ? payload.id : '';
+    const folder = studioProjectDir(id);
+    if (!folder || !(await studioProjectExists(id))) return { ok: false, error: 'Film not found.' };
+    await studioFolder(id, STUDIO_DIR);
+    await shell.trashItem(folder);
+    notices.delete(id);
+    return { ok: true };
   });
 
   const projectChat = studioProjectChats(engine);

@@ -82,3 +82,54 @@
     animation: none;
   }
 }
+
+/* Studio's ant line (11 Dec design): 56 px wide, 16 px in from the box's right edge, lower third behind the box. */
+.antCompact {
+  right: 16px;
+  width: 56px;
+  height: 45px;
+}
+
+.antCompact .face {
+  bottom: -22px;
+  transition-duration: 0.15s;
+}
+
+:global(body.dark-theme) .antDim .face {
+  filter: brightness(0.84) saturate(0.83) contrast(1.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .antCompact .face {
+    transition: none;
+  }
+}
+
+/* What the ant says while it works: a bubble to its left, pointing at it. */
+.speech {
+  position: absolute;
+  right: 126px;
+  bottom: calc(100% + 44px);
+  max-width: min(280px, calc(100% - 150px));
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px 14px 4px 14px;
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+  pointer-events: none;
+  animation: speech-in 0.25s ease both;
+}
+
+@keyframes speech-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .speech {
+    animation: none;
+  }
+}

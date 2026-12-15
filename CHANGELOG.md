@@ -8,6 +8,7 @@ This project uses selective package publishing. Each release entry lists the pub
 
 ### Added
 
+- Desktop: Studio beta, behind test-build switches (`VITE_STUDIO_NEXT`, `?next=` or the `antseed:studioNext` setting): a new Studio home and New film flow, a quote card in the Studio chat, and a new editor with storyboard, timeline, clip card, and Sound, Library and Export panels.
 - Website: the brand kit now includes the green-on-black ANTS token icon.
 
 ### Changed

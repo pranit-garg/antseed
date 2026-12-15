@@ -24,6 +24,8 @@ export type ViewNavConfig = {
   slot: 'main' | 'bottom';
   label: string;
   icon: IconSvgElement;
+  /** A small tag after the label (for example "Beta"); the shell shows it only with the Studio design switch on. */
+  tag?: string;
 };
 
 export type ViewRegistryEntry = {
@@ -97,7 +99,7 @@ export const VIEW_REGISTRY = {
       receivesOnSelectView: true,
       slideIndex: 3,
       preloadPriority: 'idle',
-      nav: { slot: 'main', label: 'Studio', icon: Film01Icon },
+      nav: { slot: 'main', label: 'Studio', icon: Film01Icon, tag: 'Beta' },
     },
   ),
   rewards: createViewEntry(

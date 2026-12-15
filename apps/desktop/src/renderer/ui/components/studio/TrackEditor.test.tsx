@@ -4,6 +4,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { parseStudioTrack } from '../../../../shared/studio-track.js';
 import { STUDIO_MEDIA_TOOLS_MISSING, type StudioProjectDetail } from '../../../../shared/studio.js';
 import { TrackEditor } from './TrackEditor';
+import { createInitialUiState } from '../../../core/state';
+import { initStore } from '../../../core/store';
+
+// The Studio controls read the chat's state (can it take a message now?) from the app store.
+initStore(createInitialUiState());
 
 function detail(canSend = true, mediaTools = true) {
   // Every clip was made from an image since replaced; the agent was just asked for c2 again.

@@ -1,5 +1,6 @@
 import {
   normalizeStudioPath,
+  parseAudioPath as audio,
   parseCostLines,
   parseMediaPath as media,
   parseRecord as record,
@@ -33,6 +34,11 @@ export type ClipVersion = {
   seconds: number | null;
   label: string;
   addedAt: number;
+  /**
+   * The trim this take had when another take took its place, so using it again brings the trim back.
+   * `replaced` is set when the trim's frame was the next shot's picture: the picture that shot had before.
+   */
+  trim?: { end: number; endFrame: string; replaced?: string | null };
 };
 
 /** The images a clip was asked to start from and land on. */
@@ -76,6 +82,38 @@ export type TrackAnchor = {
 
 export type TrackScene = { name: string; world: string };
 
+/** A look for the whole film: its words go into every image and clip prompt; `sample` is a shot redrawn in it. */
+export type TrackLook = { name: string; words: string; sample: string | null };
+
+export const STUDIO_CAST_KINDS = ['character', 'place', 'prop'] as const;
+export type CastKind = (typeof STUDIO_CAST_KINDS)[number];
+
+/**
+ * Someone or something that must look the same in every shot. `handle` is how the user names it in chat
+ * (`@ant`); its `refs` go with each new image and clip as reference pictures.
+ */
+export type TrackCastMember = { handle: string; name: string; kind: CastKind; refs: string[]; note: string };
+
+/** A voiceover: one sound file, the words it says, and where it starts in the film. */
+export type TrackVoice = { file: string; script: string; model: string; voice: string; start: number; seconds: number | null };
+
+/** The film's sound. Volumes run from 0 to 1. Music is a file the user brings; the voiceover is made by the agent. */
+export type TrackSound = {
+  clipSound: boolean;
+  clipVolume: number;
+  music: string | null;
+  musicVolume: number;
+  musicFade: boolean;
+  voice: TrackVoice | null;
+  voiceVolume: number;
+};
+
+export const STUDIO_TEXT_STYLES = ['clean', 'bold', 'storybook'] as const;
+export type TextStyle = (typeof STUDIO_TEXT_STYLES)[number];
+
+/** A title over the opening and captions from the voiceover, shown in the preview and burned into the export. */
+export type TrackText = { title: string; subtitle: string; titleSeconds: number; captions: boolean; style: TextStyle };
+
 export type StudioTrack = {
   version: 1;
   aspectRatio: string;
@@ -95,6 +133,13 @@ export type StudioTrack = {
    */
   ingested: IngestRecord[];
   nextId: number;
+  /** The look new shots and clips are made in; null until the user picks one. */
+  look: TrackLook | null;
+  /** Looks the agent drew samples of, to pick from. */
+  looks: TrackLook[];
+  cast: TrackCastMember[];
+  sound: TrackSound;
+  text: TrackText;
 };
 
 /** `key`: the inbox file's name, time and content; `applied`: whether it went on the track. */
@@ -114,6 +159,30 @@ export type StudioLibraryItem = {
   status: 'in-use' | 'earlier' | 'export' | 'unused';
 };
 
+/**
+ * What an export makes. `shape` other than the film's own is reframed (filled and cropped to the centre);
+ * `stills` fills each clip not made yet with its shot's picture for its planned length, for a draft.
+ */
+export type StudioExportOptions = { shape?: string; stills?: boolean; sound?: boolean; title?: boolean; captions?: boolean; endCard?: boolean; text?: StudioTextPictures };
+
+/** The size, in pixels, an export of each shape is made at. */
+export const STUDIO_EXPORT_SIZES: Record<string, readonly [number, number]> = { '16:9': [1920, 1080], '9:16': [1080, 1920], '1:1': [1080, 1080] };
+
+/**
+ * One piece of on-screen text, drawn by the editor as a PNG (base64, no data: prefix): laid over the frame with its
+ * top-left corner at x, y from `from` to `to` seconds, faded in and out when `fade` is set.
+ */
+export type StudioTextPicture = { png: string; x: number; y: number; from: number; to: number; fade?: boolean };
+
+/**
+ * The export's text as pictures for a frame of width × height, so it never depends on the ffmpeg build being able
+ * to draw text (Homebrew's ffmpeg 8 cannot). `endCard` is a whole frame.
+ */
+export type StudioTextPictures = { width: number; height: number; layers: StudioTextPicture[]; endCard?: string | null };
+
+/** The end card's length in an export, in seconds. */
+export const STUDIO_END_CARD_SECONDS = 2;
+
 export type TrackEdit =
   | { type: 'add-anchor'; index: number; file?: string | null; scene?: 'continue' | 'new'; title?: string; prompt?: string }
   | { type: 'set-image'; anchor: string; file: string }
@@ -125,16 +194,25 @@ export type TrackEdit =
   | { type: 'then'; anchor: string; then: ClipEnd }
   | { type: 'trim'; anchor: string; end: number }
   | { type: 'reset-trim'; anchor: string }
-  | { type: 'use-version'; anchor: string; file: string }
+  | { type: 'use-version'; anchor: string; file: string; restore?: boolean }
   | { type: 'add-version'; anchor: string; file: string }
   | { type: 'scene'; anchor: string; name: string; world: string }
   | { type: 'request'; clips: string[]; images: string[] }
   | { type: 'withdraw-request'; clips: string[]; at: number }
   | { type: 'aspect'; aspectRatio: string }
+  | { type: 'look'; look: TrackLook | null }
+  | { type: 'look-samples'; samples: TrackLook[] }
+  | { type: 'cast'; member: TrackCastMember; previous?: string }
+  | { type: 'cast-remove'; handle: string }
+  | { type: 'sound'; clipSound?: boolean; clipVolume?: number; music?: string | null; musicVolume?: number; musicFade?: boolean; voiceVolume?: number; voiceStart?: number; removeVoice?: boolean }
+  | { type: 'voice'; file: string; script: string; model?: string; voice?: string; start?: number }
+  | { type: 'text'; title?: string; subtitle?: string; titleSeconds?: number; captions?: boolean; style?: TextStyle }
+  | { type: 'music' }
   | { type: 'import'; anchor?: string; index?: number }
   | { type: 'convert' }
-  | { type: 'export' }
+  | { type: 'export'; options?: StudioExportOptions }
   | { type: 'undo' }
+  | { type: 'redo' }
   | { type: 'dismiss-notices' };
 
 export const MIN_CLIP_SECONDS = 1;
@@ -154,8 +232,25 @@ const MAX_EXPORTS = 50;
 /** Ids are a letter and up to six digits. */
 const MAX_ID = 999_999;
 
+export const MAX_CAST = 24;
+const MAX_LOOKS = 12;
+const MAX_CAST_REFS = 6;
+/** The longest a title stays on screen. */
+const MAX_TITLE_SECONDS = 10;
+
+export function defaultStudioSound(): TrackSound {
+  return { clipSound: true, clipVolume: 0.8, music: null, musicVolume: 0.5, musicFade: true, voice: null, voiceVolume: 1 };
+}
+
+export function defaultStudioText(): TrackText {
+  return { title: '', subtitle: '', titleSeconds: 3, captions: true, style: 'clean' };
+}
+
 export function emptyStudioTrack(): StudioTrack {
-  return { version: 1, aspectRatio: '16:9', anchors: [], scenes: {}, labels: {}, spent: [], exports: [], delivered: [], ingested: [], nextId: 1 };
+  return {
+    version: 1, aspectRatio: '16:9', anchors: [], scenes: {}, labels: {}, spent: [], exports: [], delivered: [], ingested: [], nextId: 1,
+    look: null, looks: [], cast: [], sound: defaultStudioSound(), text: defaultStudioText(),
+  };
 }
 
 // ---------- parsing ----------
@@ -176,6 +271,9 @@ function parseVersion(value: unknown): ClipVersion | null {
   const item = record(value);
   const file = media(item?.['file'], 'video');
   if (!item || !file) return null;
+  const kept = record(item['trim']);
+  const keptEnd = seconds(kept?.['end']);
+  const keptFrame = media(kept?.['endFrame'], 'image');
   return {
     file,
     from: media(item['from'], 'image'),
@@ -183,6 +281,9 @@ function parseVersion(value: unknown): ClipVersion | null {
     seconds: seconds(item['seconds']),
     label: text(item['label'], 120),
     addedAt: stamp(item['addedAt']) ?? 0,
+    ...(kept && keptEnd !== null && keptFrame
+      ? { trim: { end: keptEnd, endFrame: keptFrame, ...('replaced' in kept ? { replaced: media(kept['replaced'], 'image') } : {}) } }
+      : {}),
   };
 }
 
@@ -255,6 +356,84 @@ function parseAnchor(value: unknown): TrackAnchor | null {
   };
 }
 
+function volume(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.min(1, Math.round(value * 100) / 100)) : fallback;
+}
+
+/** `@ant`, `@the-rooftop`: lower case letters, digits and dashes after the @, as the user types it in chat. */
+export function castHandle(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const handle = value.trim().toLowerCase().replace(/^@?/, '@');
+  return /^@[a-z0-9][a-z0-9-]{0,31}$/.test(handle) ? handle : null;
+}
+
+function parseLook(value: unknown): TrackLook | null {
+  const item = record(value);
+  const name = text(item?.['name'], 60);
+  if (!item || !name) return null;
+  return { name, words: text(item['words'], 400), sample: media(item['sample'], 'image') };
+}
+
+function parseCastMember(value: unknown): TrackCastMember | null {
+  const item = record(value);
+  const handle = castHandle(item?.['handle']);
+  if (!item || !handle) return null;
+  const kind = STUDIO_CAST_KINDS.find((entry) => entry === item['kind']) ?? 'character';
+  const refs = Array.isArray(item['refs']) ? [...new Set(item['refs'].map((entry) => media(entry, 'image')).filter((entry): entry is string => entry !== null))].slice(0, MAX_CAST_REFS) : [];
+  return { handle, name: text(item['name'], 60) || handle.slice(1), kind, refs, note: text(item['note'], 400) };
+}
+
+function parseVoice(value: unknown): TrackVoice | null {
+  const item = record(value);
+  const file = audio(item?.['file']);
+  if (!item || !file) return null;
+  const start = typeof item['start'] === 'number' && Number.isFinite(item['start']) && item['start'] >= 0 ? Math.min(item['start'], MAX_MEDIA_SECONDS) : 0;
+  return { file, script: text(item['script'], 4000), model: text(item['model'], 120), voice: text(item['voice'], 60), start, seconds: seconds(item['seconds']) };
+}
+
+function parseSound(value: unknown): TrackSound {
+  const item = record(value);
+  const base = defaultStudioSound();
+  if (!item) return base;
+  return {
+    clipSound: typeof item['clipSound'] === 'boolean' ? item['clipSound'] : base.clipSound,
+    clipVolume: volume(item['clipVolume'], base.clipVolume),
+    music: audio(item['music']),
+    musicVolume: volume(item['musicVolume'], base.musicVolume),
+    musicFade: typeof item['musicFade'] === 'boolean' ? item['musicFade'] : base.musicFade,
+    voice: parseVoice(item['voice']),
+    voiceVolume: volume(item['voiceVolume'], base.voiceVolume),
+  };
+}
+
+function parseTrackText(value: unknown): TrackText {
+  const item = record(value);
+  const base = defaultStudioText();
+  if (!item) return base;
+  const titleSeconds = seconds(item['titleSeconds'], MAX_TITLE_SECONDS);
+  return {
+    title: text(item['title'], 80),
+    subtitle: text(item['subtitle'], 80),
+    titleSeconds: titleSeconds ?? base.titleSeconds,
+    captions: typeof item['captions'] === 'boolean' ? item['captions'] : base.captions,
+    style: STUDIO_TEXT_STYLES.find((entry) => entry === item['style']) ?? base.style,
+  };
+}
+
+function uniqueCast(members: TrackCastMember[]): TrackCastMember[] {
+  const seen = new Set<string>();
+  return members.filter((member) => !seen.has(member.handle) && seen.add(member.handle)).slice(0, MAX_CAST);
+}
+
+function uniqueLooks(looks: TrackLook[]): TrackLook[] {
+  const kept = new Map<string, TrackLook>();
+  for (const look of looks) {
+    kept.delete(look.name.toLowerCase());
+    kept.set(look.name.toLowerCase(), look);
+  }
+  return [...kept.values()].slice(-MAX_LOOKS);
+}
+
 export function parseStudioTrack(raw: unknown): StudioTrack {
   const item = record(raw);
   if (!item) return emptyStudioTrack();
@@ -309,6 +488,11 @@ export function parseStudioTrack(raw: unknown): StudioTrack {
       return key && typeof recordEntry?.['applied'] === 'boolean' ? [{ key, applied: recordEntry['applied'] }] : [];
     }) : [],
     nextId: Math.max(nextId, highest + 1),
+    look: parseLook(item['look']),
+    looks: uniqueLooks(Array.isArray(item['looks']) ? item['looks'].map(parseLook).filter((entry): entry is TrackLook => entry !== null) : []),
+    cast: uniqueCast(Array.isArray(item['cast']) ? item['cast'].map(parseCastMember).filter((entry): entry is TrackCastMember => entry !== null) : []),
+    sound: parseSound(item['sound']),
+    text: parseTrackText(item['text']),
   };
 }
 
@@ -340,13 +524,13 @@ export type StudioDelivery =
   | { kind: 'image'; anchor: string; file: string; usd: number | null; model: string };
 
 /** The edits the agent may ask for when the user tells it in chat. Each one is undoable, like the user's own. */
-export type StudioAgentEdit = Extract<TrackEdit, { type: 'title' | 'anchor-prompt' | 'clip' | 'then' | 'scene' | 'add-anchor' | 'move-anchor' | 'remove-anchor' | 'use-version' | 'aspect' }>;
+export type StudioAgentEdit = Extract<TrackEdit, { type: 'title' | 'anchor-prompt' | 'clip' | 'then' | 'scene' | 'add-anchor' | 'move-anchor' | 'remove-anchor' | 'use-version' | 'aspect' | 'look' | 'look-samples' | 'cast' | 'cast-remove' | 'voice' | 'text' }>;
 
 function finite(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
-const USER_ONLY_EDIT_TYPES = new Set(['undo', 'export', 'trim', 'reset-trim', 'import', 'convert', 'request', 'withdraw-request', 'set-image', 'add-version', 'dismiss-notices']);
+const USER_ONLY_EDIT_TYPES = new Set(['undo', 'redo', 'export', 'trim', 'reset-trim', 'import', 'convert', 'request', 'withdraw-request', 'set-image', 'add-version', 'dismiss-notices', 'music', 'sound']);
 
 /** Whether a delivery is an {"edit": ...}, whether or not the edit is one the app takes. */
 export function isStudioAgentEditRequest(raw: unknown): boolean {
@@ -398,6 +582,41 @@ export function parseStudioAgentEdit(raw: unknown): StudioAgentEdit | null {
     }
     case 'aspect':
       return typeof item['aspectRatio'] === 'string' ? { type: 'aspect', aspectRatio: item['aspectRatio'] } : null;
+    case 'look': {
+      if (item['look'] === null) return { type: 'look', look: null };
+      const look = parseLook(item['look']);
+      return look ? { type: 'look', look } : null;
+    }
+    case 'look-samples': {
+      const samples = Array.isArray(item['samples']) ? item['samples'].map(parseLook).filter((entry): entry is TrackLook => entry !== null && entry.sample !== null) : [];
+      return samples.length > 0 ? { type: 'look-samples', samples: samples.slice(0, MAX_LOOKS) } : null;
+    }
+    case 'cast': {
+      const member = parseCastMember(item['member']);
+      const previous = castHandle(item['previous']) ?? undefined;
+      return member ? { type: 'cast', member, ...(previous ? { previous } : {}) } : null;
+    }
+    case 'cast-remove': {
+      const handle = castHandle(item['handle']);
+      return handle ? { type: 'cast-remove', handle } : null;
+    }
+    case 'voice': {
+      const file = audio(item['file']);
+      if (!file || typeof item['script'] !== 'string') return null;
+      const start = finite(item['start']);
+      return { type: 'voice', file, script: text(item['script'], 4000), model: optionalText('model', 120), voice: optionalText('voice', 60), ...(start !== null ? { start } : {}) };
+    }
+    case 'text': {
+      const edit: Extract<TrackEdit, { type: 'text' }> = { type: 'text' };
+      if (typeof item['title'] === 'string') edit.title = text(item['title'], 80);
+      if (typeof item['subtitle'] === 'string') edit.subtitle = text(item['subtitle'], 80);
+      const titleSeconds = finite(item['titleSeconds']);
+      if (titleSeconds !== null) edit.titleSeconds = titleSeconds;
+      if (typeof item['captions'] === 'boolean') edit.captions = item['captions'];
+      const style = STUDIO_TEXT_STYLES.find((entry) => entry === item['style']);
+      if (style) edit.style = style;
+      return Object.keys(edit).length > 1 ? edit : null;
+    }
     default:
       return null;
   }
@@ -493,6 +712,78 @@ export function trackRuntime(track: StudioTrack): number {
   return Math.round(track.anchors.reduce((sum, anchor) => sum + (anchor.clip?.use ? clipPlaySeconds(anchor.clip) : 0), 0) * 10) / 10;
 }
 
+/**
+ * Where each clip sits in the film, in order. A clip not made yet counts at its planned length when `stills`
+ * is on (an export that fills it with its picture) and is left out otherwise, as the preview plays only made clips.
+ */
+export type FilmSpan = { anchor: string; index: number; start: number; seconds: number; kind: 'clip' | 'still' };
+
+export function filmSpans(track: StudioTrack, options: { stills?: boolean } = {}): FilmSpan[] {
+  const spans: FilmSpan[] = [];
+  let at = 0;
+  track.anchors.forEach((anchor, index) => {
+    const clip = anchor.clip;
+    if (!clip) return;
+    if (clip.use) {
+      const length = clipPlaySeconds(clip);
+      spans.push({ anchor: anchor.id, index, start: at, seconds: length, kind: 'clip' });
+      at += length;
+    } else if (options.stills && anchor.image && index < track.anchors.length - 1) {
+      spans.push({ anchor: anchor.id, index, start: at, seconds: clip.plannedSeconds, kind: 'still' });
+      at += clip.plannedSeconds;
+    }
+  });
+  return spans;
+}
+
+export type CaptionLine = { start: number; end: number; text: string };
+
+/** Speech runs at about 15 characters a second; used until the voiceover's own length is known. */
+const CHARACTERS_PER_SECOND = 15;
+
+/**
+ * The voiceover's words as caption lines, one sentence each (long ones split near the middle), timed across the
+ * voice file in proportion to their length, from where the voice starts in the film.
+ */
+export function voiceCaptionLines(track: StudioTrack): CaptionLine[] {
+  const voice = track.sound.voice;
+  if (!voice || !voice.script.trim()) return [];
+  const sentences = voice.script.replace(/\s+/g, ' ').trim().match(/[^.!?…]+[.!?…]*["”’)]*\s*/g)?.map((entry) => entry.trim()).filter(Boolean) ?? [];
+  const lines = sentences.flatMap((sentence) => splitCaption(sentence));
+  const characters = lines.reduce((sum, line) => sum + line.length, 0) || 1;
+  const length = voice.seconds ?? characters / CHARACTERS_PER_SECOND;
+  let at = voice.start;
+  return lines.map((line) => {
+    const share = (line.length / characters) * length;
+    const entry = { start: Math.round(at * 100) / 100, end: Math.round((at + share) * 100) / 100, text: line };
+    at += share;
+    return entry;
+  });
+}
+
+/** A caption reads best under about 42 characters a line; a longer sentence splits at the space nearest its middle. */
+function splitCaption(sentence: string): string[] {
+  if (sentence.length <= 48) return [sentence];
+  const middle = Math.floor(sentence.length / 2);
+  let cut = -1;
+  for (let offset = 0; offset < middle; offset += 1) {
+    if (sentence[middle + offset] === ' ') { cut = middle + offset; break; }
+    if (sentence[middle - offset] === ' ') { cut = middle - offset; break; }
+  }
+  return cut < 0 ? [sentence] : [...splitCaption(sentence.slice(0, cut).trim()), ...splitCaption(sentence.slice(cut + 1).trim())];
+}
+
+/** The caption on screen at `at` seconds of the film, or null. */
+export function captionAt(lines: CaptionLine[], at: number): string | null {
+  return lines.find((line) => at >= line.start && at < line.end)?.text ?? null;
+}
+
+/** The cast members a message or prompt names by @handle, in cast order. */
+export function castNamed(track: StudioTrack, words: string): TrackCastMember[] {
+  const named = new Set((words.toLowerCase().match(/@[a-z0-9][a-z0-9-]{0,31}/g) ?? []));
+  return track.cast.filter((member) => named.has(member.handle));
+}
+
 export type SceneRun = { first: string; number: number; anchors: string[]; name: string; world: string };
 
 /** A scene is a run of anchors joined by Extends; every Cut starts a new one. */
@@ -511,9 +802,15 @@ export function sceneRuns(track: StudioTrack): SceneRun[] {
 
 export type ExportCheck = { blockers: string[]; stale: string[] };
 
-export function exportCheck(track: StudioTrack): ExportCheck {
+export function exportCheck(track: StudioTrack, options: StudioExportOptions = {}): ExportCheck {
   const blockers: string[] = [];
   const stale: string[] = [];
+  if (options.stills) {
+    // A draft: every clip not made yet shows its picture, so only a film with nothing to show is refused.
+    if (filmSpans(track, { stills: true }).length === 0) blockers.push('Add a picture or a clip first.');
+    track.anchors.forEach((anchor, index) => { if (anchor.clip && clipIsStale(track, index)) stale.push(clipName(track, anchor.id)); });
+    return { blockers, stale };
+  }
   if (!track.anchors.some((anchor) => anchor.clip?.use)) blockers.push('Make or add at least one clip first.');
   track.anchors.forEach((anchor, index) => {
     const clip = anchor.clip;
@@ -552,6 +849,10 @@ export function clipsTouching(track: StudioTrack, anchorId: string, file: string
 export function libraryUseOf(track: StudioTrack): { inUse: Set<string>; earlier: Set<string> } {
   const inUse = new Set<string>();
   const earlier = new Set<string>();
+  // Pictures the film keeps for its cast and look are in use too, so the library never offers them as spare.
+  track.cast?.forEach((member) => member.refs.forEach((file) => inUse.add(file)));
+  if (track.look?.sample) inUse.add(track.look.sample);
+  track.looks?.forEach((look) => { if (look.sample) earlier.add(look.sample); });
   for (const anchor of track.anchors) {
     if (anchor.image) inUse.add(anchor.image);
     anchor.earlier.forEach((file) => earlier.add(file));
@@ -608,18 +909,33 @@ function setImage(anchor: TrackAnchor, file: string | null, from: TrackAnchor['f
  * does the frame that trim gave the next shot: that shot keeps the image but
  * no longer counts as this clip's own end.
  */
-function activateClipVersion(track: StudioTrack, index: number, file: string): void {
+function activateClipVersion(track: StudioTrack, index: number, file: string, restore = false): void {
   const clip = track.anchors[index]!.clip!;
+  // The take already in use keeps its trim when the edit asks to restore.
+  if (restore && clip.use === file) return;
+  const next = track.anchors[index + 1];
+  const linked = next?.from && next.from.clip === clip.id ? next.from : null;
+  // The trim stays with the take it was made on, so comparing takes never loses it.
+  const leaving = clip.use !== file ? clip.versions.find((version) => version.file === clip.use) : undefined;
+  if (leaving) {
+    if (clip.end !== null && clip.endFrame !== null) leaving.trim = { end: clip.end, endFrame: clip.endFrame, ...(linked ? { replaced: linked.replaced } : {}) };
+    else delete leaving.trim;
+  }
   clip.use = file;
   clip.end = null;
   clip.endFrame = null;
   clip.versions = limitVersions(clip.versions, file);
-  const next = track.anchors[index + 1];
-  if (next?.from?.clip === clip.id) next.from = null;
+  if (next && linked) next.from = null;
+  const kept = restore ? clip.versions.find((version) => version.file === file)?.trim : undefined;
+  if (!kept) return;
+  clip.end = kept.end;
+  clip.endFrame = kept.endFrame;
+  // The next shot still shows this trim's frame: it counts as this clip's own end again.
+  if (next && kept.replaced !== undefined && next.image === kept.endFrame) next.from = { clip: clip.id, at: kept.end, replaced: kept.replaced };
 }
 
 /** Media a track edit may point at: files the project's library holds. */
-export type TrackFiles = { has: (file: string) => boolean; seconds?: (file: string) => number | null };
+export type TrackFiles = { has: (file: string) => boolean; seconds?: (file: string) => number | null; hasAudio?: (file: string) => boolean };
 
 /**
  * Applies an edit that changes only track.json. File work (import, trim frames,
@@ -631,6 +947,11 @@ export function applyTrackEdit(source: StudioTrack, edit: TrackEdit, files: Trac
   const requireFile = (file: string, kind: 'image' | 'video'): string => {
     const normalized = normalizeStudioPath(file);
     if (!normalized || studioMediaKind(normalized) !== kind || !files.has(normalized)) fail(kind === 'image' ? 'Choose a picture from the library.' : 'Choose a video from the library.');
+    return normalized;
+  };
+  const requireAudio = (file: string): string => {
+    const normalized = audio(file);
+    if (!normalized || !files.hasAudio?.(normalized)) fail('That sound file is not in the project.');
     return normalized;
   };
   switch (edit.type) {
@@ -767,7 +1088,7 @@ export function applyTrackEdit(source: StudioTrack, edit: TrackEdit, files: Trac
       const { clip, index } = clipOf(track, edit.anchor);
       const file = requireFile(edit.file, 'video');
       if (!clip.versions.some((version) => version.file === file)) fail('That version belongs to another clip.');
-      activateClipVersion(track, index, file);
+      activateClipVersion(track, index, file, edit.restore === true);
       break;
     }
     case 'add-version': {
@@ -811,6 +1132,82 @@ export function applyTrackEdit(source: StudioTrack, edit: TrackEdit, files: Trac
       const ratio = STUDIO_ASPECT_RATIOS.find((candidate) => candidate === edit.aspectRatio);
       if (!ratio) fail('Choose 16:9, 9:16 or 1:1.');
       track.aspectRatio = ratio;
+      break;
+    }
+    case 'look': {
+      if (edit.look === null) {
+        track.look = null;
+        break;
+      }
+      const name = text(edit.look.name, 60);
+      if (!name) fail('Give the look a name.');
+      track.look = { name, words: text(edit.look.words, 400), sample: edit.look.sample ? requireFile(edit.look.sample, 'image') : null };
+      break;
+    }
+    case 'look-samples': {
+      const samples = edit.samples.map((sample) => ({ name: text(sample.name, 60), words: text(sample.words, 400), sample: sample.sample ? requireFile(sample.sample, 'image') : null }));
+      if (samples.some((sample) => !sample.name || !sample.sample)) fail('Each look sample needs a name and a picture.');
+      track.looks = uniqueLooks([...track.looks, ...samples]);
+      break;
+    }
+    case 'cast': {
+      const handle = castHandle(edit.member.handle);
+      if (!handle) fail('A cast name for chat is an @ and up to 32 letters, digits or dashes, like @ant.');
+      const refs = [...new Set(edit.member.refs.map((file) => requireFile(file, 'image')))].slice(0, MAX_CAST_REFS);
+      if (refs.length === 0) fail('Add at least one picture of them.');
+      const member: TrackCastMember = {
+        handle,
+        name: text(edit.member.name, 60) || handle.slice(1),
+        kind: STUDIO_CAST_KINDS.find((entry) => entry === edit.member.kind) ?? 'character',
+        refs,
+        note: text(edit.member.note, 400),
+      };
+      const replaced = castHandle(edit.previous) ?? handle;
+      const index = track.cast.findIndex((entry) => entry.handle === replaced);
+      if (index < 0 && track.cast.length >= MAX_CAST) fail(`A film keeps up to ${String(MAX_CAST)} in its cast.`);
+      if (replaced !== handle && track.cast.some((entry) => entry.handle === handle)) fail(`${handle} is already in the cast.`);
+      if (index >= 0) track.cast[index] = member;
+      else track.cast.push(member);
+      break;
+    }
+    case 'cast-remove': {
+      const handle = castHandle(edit.handle);
+      if (!handle || !track.cast.some((entry) => entry.handle === handle)) fail('That cast member is no longer in the film.');
+      track.cast = track.cast.filter((entry) => entry.handle !== handle);
+      break;
+    }
+    case 'sound': {
+      const sound = track.sound;
+      if (edit.clipSound !== undefined) sound.clipSound = edit.clipSound === true;
+      if (edit.clipVolume !== undefined) sound.clipVolume = volume(edit.clipVolume, sound.clipVolume);
+      if (edit.musicVolume !== undefined) sound.musicVolume = volume(edit.musicVolume, sound.musicVolume);
+      if (edit.voiceVolume !== undefined) sound.voiceVolume = volume(edit.voiceVolume, sound.voiceVolume);
+      if (edit.musicFade !== undefined) sound.musicFade = edit.musicFade === true;
+      if (edit.music !== undefined) sound.music = edit.music === null ? null : requireAudio(edit.music);
+      if (edit.removeVoice) sound.voice = null;
+      if (edit.voiceStart !== undefined && sound.voice) {
+        if (!Number.isFinite(edit.voiceStart) || edit.voiceStart < 0 || edit.voiceStart > MAX_MEDIA_SECONDS) fail('Pick a start inside the film.');
+        sound.voice.start = Math.round(edit.voiceStart * 10) / 10;
+      }
+      break;
+    }
+    case 'voice': {
+      const file = requireAudio(edit.file);
+      const start = edit.start !== undefined && Number.isFinite(edit.start) && edit.start >= 0 && edit.start <= MAX_MEDIA_SECONDS ? Math.round(edit.start * 10) / 10 : track.sound.voice?.start ?? 0.5;
+      track.sound.voice = { file, script: text(edit.script, 4000), model: text(edit.model, 120), voice: text(edit.voice, 60), start, seconds: seconds(files.seconds?.(file)) };
+      track.labels[file] = 'Voiceover';
+      break;
+    }
+    case 'text': {
+      const value = track.text;
+      if (edit.title !== undefined) value.title = text(edit.title, 80);
+      if (edit.subtitle !== undefined) value.subtitle = text(edit.subtitle, 80);
+      if (edit.titleSeconds !== undefined) {
+        if (!Number.isFinite(edit.titleSeconds) || edit.titleSeconds < 1 || edit.titleSeconds > MAX_TITLE_SECONDS) fail(`Show the title for 1 to ${String(MAX_TITLE_SECONDS)} seconds.`);
+        value.titleSeconds = Math.round(edit.titleSeconds * 10) / 10;
+      }
+      if (edit.captions !== undefined) value.captions = edit.captions === true;
+      if (edit.style !== undefined) value.style = STUDIO_TEXT_STYLES.find((entry) => entry === edit.style) ?? value.style;
       break;
     }
     default:

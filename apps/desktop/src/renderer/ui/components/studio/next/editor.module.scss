@@ -1,0 +1,241 @@
+/* The editor that stays still (card v01, review d01 and d06, 11 Dec 2026). On only with the 'design' switch:
+   TrackEditor adds .root next to its own classes. Three fixed zones in a column that never scrolls: the toolbar,
+   the stage (preview on top, the selection's card at the bottom), then the dock pinned to the bottom. */
+
+.root.root {
+  position: relative;
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  padding: 12px 20px 16px;
+  overflow: hidden;
+}
+
+.stage {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 12px;
+  justify-content: space-between;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The preview keeps its size; when the window is short its lower edge is covered, it never pushes the dock. */
+.view {
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 11px;
+}
+
+.inspector {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  max-height: 100%;
+  overflow-y: auto;
+
+  &:empty {
+    display: none;
+  }
+}
+
+/* ---------- dock: view switch, play, then the timeline or storyboard at one height ---------- */
+
+.dock {
+  flex: none;
+  min-width: 0;
+}
+
+.dockHead {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  height: 32px;
+  margin-bottom: 8px;
+
+  > *:first-child {
+    flex: none;
+    margin: 0;
+  }
+}
+
+.transport {
+  display: flex;
+  flex: 0 1 auto;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.dockNote {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  margin: 0 0 0 auto;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.dockPanel {
+  height: 244px;
+
+  > * {
+    box-sizing: border-box;
+    align-content: start;
+    height: 100%;
+    overflow-y: auto;
+  }
+}
+
+/* ---------- panels and the library open over the stage, so nothing under them moves ---------- */
+
+.drawer {
+  position: absolute;
+  top: 56px;
+  right: 20px;
+  bottom: 312px;
+  left: 20px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  pointer-events: none;
+
+  > * {
+    flex: none;
+    max-height: 100%;
+    overflow-y: auto;
+    box-shadow: var(--shadow-float);
+    pointer-events: auto;
+  }
+}
+
+/* ---------- film card: what the film has, and the next step ---------- */
+
+.filmCard {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+
+.filmRow {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  min-width: 0;
+  min-height: 20px;
+}
+
+.filmName {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filmFacts {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+}
+
+.filmSpent {
+  flex: none;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.filmNext {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 32px;
+}
+
+.filmHelp {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.ghost {
+  display: inline-flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--bg-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    color: var(--text-muted);
+    cursor: default;
+  }
+}
+
+/* The film card's one main action, in ink (after .ghost so it wins). */
+.ink,
+.ink:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--text-primary);
+  color: var(--bg-card);
+}
+
+.ink:hover:not(:disabled) {
+  opacity: 0.88;
+}

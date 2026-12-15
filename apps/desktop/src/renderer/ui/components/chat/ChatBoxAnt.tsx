@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import styles from './ChatBoxAnt.module.scss';
 
 export type AntFace = 'idle' | 'listen' | 'think' | 'route' | 'happy' | 'oops';
@@ -92,7 +92,15 @@ export function ChatBoxAnt({
   thinksUntilDone = false,
   thinkingStatus = null,
   replyCompletionVersion = 0,
+  working = false,
+  speech = null,
+  compact = false,
+  resting = false,
 }: {
+  /** Studio's ant line (11 Dec design): a small ant at the right end of its own row, its lower third behind the box. */
+  compact?: boolean;
+  /** The run waits on the user: the ant rests instead of thinking. */
+  resting?: boolean;
   typing: boolean;
   /** A request is in flight. */
   sending: boolean;
@@ -116,6 +124,10 @@ export function ChatBoxAnt({
   thinkingStatus?: string | null;
   /** Advances when a request in the open chat finishes with a reply; with `thinksUntilDone` the ant looks happy when it does. */
   replyCompletionVersion?: number;
+  /** The whole run is still going (tools too, after the first words): the ant keeps its thinking face. */
+  working?: boolean;
+  /** What the ant says while it works, shown in a bubble beside it in place of a second, small ant. */
+  speech?: ReactNode;
 }) {
   const [routing, setRouting] = useState(false);
   const [happy, setHappy] = useState(false);
@@ -158,7 +170,12 @@ export function ChatBoxAnt({
     return () => window.clearTimeout(timer);
   }, [error]);
 
-  const face = pickFace({ oops, happy, sending, answering, routing, typing, thinksUntilDone });
+  let face = pickFace({ oops, happy, sending, answering, routing, typing, thinksUntilDone });
+  // Studio beta designs: a run waiting on the user rests the ant, and a run still going keeps it thinking.
+  if (!oops && !happy) {
+    if (resting) face = 'idle';
+    else if (working && (face === 'idle' || face === 'listen')) face = 'think';
+  }
 
   const who = privateMode ? 'The Antseed ant, in sunglasses,' : 'The Antseed ant';
   const thinking = face === 'think' || face === 'route';
@@ -166,7 +183,11 @@ export function ChatBoxAnt({
 
   return (
     <>
-      <div className={`${styles.ant}${hidden ? ` ${styles.antHidden}` : ''}`} role="img" aria-label={`${who} ${ALT[face]}`}>
+      <div
+        className={`${styles.ant}${compact ? ` ${styles.antCompact}` : ''}${compact && !privateMode ? ` ${styles.antDim}` : ''}${hidden ? ` ${styles.antHidden}` : ''}`}
+        role="img"
+        aria-label={`${who} ${ALT[face]}`}
+      >
         <div className={styles.rise}>
           <div className={`${styles.move} ${thinking ? styles.moveThink : styles.moveBreath}`}>
             {FACE_NAMES.map((name) => (
@@ -180,7 +201,9 @@ export function ChatBoxAnt({
           </div>
         </div>
       </div>
-      <span className={styles.spoken} aria-live="polite">{status ?? SPOKEN[face] ?? ''}</span>
+      {speech && !hidden ? <div className={styles.speech}>{speech}</div> : null}
+      {/* In the compact line the step text beside the ant is the status; the ant only speaks the result. */}
+      <span className={styles.spoken} aria-live="polite">{speech || (compact && thinking) ? '' : status ?? SPOKEN[face] ?? ''}</span>
     </>
   );
 }

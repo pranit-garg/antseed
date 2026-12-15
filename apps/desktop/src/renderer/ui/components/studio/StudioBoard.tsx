@@ -22,7 +22,7 @@ export function StudioBoard({ detail }: { detail: StudioProjectDetail }) {
   };
   const final = board.final !== null && files[board.final] !== undefined ? board.final : null;
   const seconds = totalSeconds(board);
-  const facts = [boardProgress(board), seconds > 0 ? `${String(seconds)} s` : null, board.aspectRatio || null].filter(Boolean).join(' · ');
+  const facts = [boardProgress(board), seconds > 0 ? `${String(seconds)} s` : null, board.aspectRatio || null].filter(Boolean).join(', ');
 
   return (
     <div className={styles.board}>

@@ -1,5 +1,8 @@
 import type { ToolApprovalRequest } from '../../../types/bridge';
 import styles from './ToolApprovalCard.module.scss';
+import { studioNext } from '../studio/next/flags';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Shield01Icon } from '@hugeicons/core-free-icons';
 
 type ToolApprovalCardProps = {
   request: ToolApprovalRequest | null;
@@ -38,9 +41,13 @@ export function ToolApprovalCard({ request, pendingCount = 0, onAllowOnce, onAlw
   const permissionLabel = request.permissionLabel || `${toolLabel} requests`;
   const alwaysAllowTitle = `Future ${permissionLabel} from ${modelLabel} will run without asking.`;
 
+  // The test build's calmer card: a shield tile, the whole command, the reason in plain words, Deny apart from the rest.
+  const calm = studioNext('auto');
+
   return (
-    <div className={styles.approval} role="group" aria-label={question}>
+    <div className={calm ? `${styles.approval} ${styles.calm}` : styles.approval} role="group" aria-label={question}>
       <div className={styles.header}>
+        {calm ? <span className={styles.shield} aria-hidden="true"><HugeiconsIcon icon={Shield01Icon} size={16} strokeWidth={1.8} /></span> : null}
         <div className={styles.headerText}>
           <span className={styles.kicker}>Tool approval · {modelLabel}</span>
           <span className={styles.title}>{question}</span>
@@ -50,10 +57,14 @@ export function ToolApprovalCard({ request, pendingCount = 0, onAllowOnce, onAlw
 
       <div className={styles.requestLine}>
         <span className={styles.tool}>{toolLabel}</span>
-        {subject ? <code className={styles.subject} title={request.subject}>{subject}</code> : null}
+        {subject ? <code className={`${styles.subject} ${studioNext('auto') ? styles.subjectFull : ''}`} title={request.subject}>{subject}</code> : null}
       </div>
 
-      {request.canAlwaysAllow ? (
+      {request.autoReason ? (
+        <div className={styles.scopeNote}>Auto asks because {request.autoReason}.</div>
+      ) : null}
+
+      {request.canAlwaysAllow && !calm ? (
         <div className={styles.scopeNote}>Always allow means future <strong>{permissionLabel}</strong> from <strong>{modelLabel}</strong> will not ask again.</div>
       ) : null}
 
@@ -66,7 +77,7 @@ export function ToolApprovalCard({ request, pendingCount = 0, onAllowOnce, onAlw
             onClick={onAlwaysAllow}
             title={alwaysAllowTitle}
           >
-            {request.alwaysAllowLabel}
+            {calm ? 'Always allow' : request.alwaysAllowLabel}
           </button>
         ) : null}
         <button type="button" className={styles.primary} onClick={onAllowOnce}>Allow once</button>

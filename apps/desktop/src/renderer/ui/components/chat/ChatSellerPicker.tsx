@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { studioNext } from '../studio/next/flags';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowDown01Icon, ShuffleIcon } from '@hugeicons/core-free-icons';
 import type { ChatRouteCandidate, ChatRoutePreview } from '../../../types/bridge';
@@ -21,6 +22,8 @@ type ChatSellerPickerProps = {
   menuMaxHeight?: number;
   /** Narrow spots: the trigger says "Auto" without naming Auto's current pick. */
   compact?: boolean;
+  /** Studio's chat in a test build: on Auto the trigger is just the shuffle icon (its name is in the tooltip); a pinned seller keeps a short name. */
+  iconOnly?: boolean;
   /**
    * `container`: the menu spans the nearest positioned ancestor (Home's
    * message box) instead of hanging off the trigger.
@@ -68,7 +71,7 @@ const SORT_LABELS: Record<string, string> = {
  * key's policy allows can be pinned — the route preview says which, and the
  * gateway refuses any other pin.
  */
-export function ChatSellerPicker({ modelId, disabled, onChange, onOpenChange, menuMaxHeight, compact = false, menuAnchor = 'trigger', menuPlacement = 'below' }: ChatSellerPickerProps) {
+export function ChatSellerPicker({ modelId, disabled, onChange, onOpenChange, menuMaxHeight, compact = false, iconOnly = false, menuAnchor = 'trigger', menuPlacement = 'below' }: ChatSellerPickerProps) {
   const { modelId: listedId, peerId: pinnedPeerId } = splitPinnedModel(modelId);
   const [open, setOpen] = useState(false);
   useEffect(() => onOpenChange?.(open), [open, onOpenChange]);
@@ -158,7 +161,7 @@ export function ChatSellerPicker({ modelId, disabled, onChange, onOpenChange, me
 
   const triggerText = pinnedPeerId
     ? pinned ? sellerName(pinned) : shortId(pinnedPeerId)
-    : autoPick && !compact ? `Auto · ${sellerName(autoPick)}` : 'Auto';
+    : autoPick && !compact ? `Auto · ${sellerName(autoPick)}` : studioNext('auto') ? 'Seller: Auto' : 'Auto';
 
   function pick(peerId: string | null): void {
     setOpen(false);
@@ -169,8 +172,9 @@ export function ChatSellerPicker({ modelId, disabled, onChange, onOpenChange, me
     <div className={`${styles.modelDropdown}${menuAnchor === 'container' ? ` ${styles.anchorContainer}` : ''}`} ref={ref}>
       <button
         type="button"
-        className={`${styles.modelDropdownTrigger} ${styles.sellerTrigger}`}
+        className={`${styles.modelDropdownTrigger} ${styles.sellerTrigger}${iconOnly ? ` ${styles.sellerTriggerIconOnly}` : ''}`}
         disabled={disabled}
+        aria-label={iconOnly && !pinnedPeerId ? `Seller: Auto${autoPick ? `, now ${sellerName(autoPick)}` : ''}` : undefined}
         onClick={() => {
           if (!open) load();
           setOpen((value) => !value);
@@ -184,9 +188,9 @@ export function ChatSellerPicker({ modelId, disabled, onChange, onOpenChange, me
         {pinnedPeerId
           ? <span className={styles.sellerDot} style={{ background: sellerColor(pinnedPeerId) }} aria-hidden="true" />
           : <HugeiconsIcon icon={ShuffleIcon} size={14} strokeWidth={1.8} />}
-        <span className={`${styles.modelDropdownLabel} ${styles.sellerLabel}`}>{triggerText}</span>
+        {iconOnly && !pinnedPeerId ? null : <span className={`${styles.modelDropdownLabel} ${styles.sellerLabel}`}>{triggerText}</span>}
         {pinnedExcluded && <span className={styles.sellerWarnDot} aria-label="Not allowed by your routing policy" />}
-        <HugeiconsIcon icon={ArrowDown01Icon} size={14} strokeWidth={1.5} />
+        {iconOnly && !pinnedPeerId ? null : <HugeiconsIcon icon={ArrowDown01Icon} size={14} strokeWidth={1.5} />}
       </button>
       {open && (
         <div

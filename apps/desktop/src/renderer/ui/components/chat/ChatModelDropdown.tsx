@@ -6,6 +6,7 @@ import type { ChatModel } from '../../../types/bridge';
 import { filterChatModels, findChatModel, formatPriceRange, formatUsdPerMillion, isFreeOffer, selectionIsFree } from '../../../modules/chat/models';
 import { splitPinnedModel } from '../../../../shared/pinned-model.js';
 import { useDropdownDismiss } from '../../hooks/useDropdownDismiss';
+import { studioNext } from '../studio/next/flags';
 import styles from './ChatModelDropdown.module.scss';
 
 /** Width of the detail card beside the menu, and the gap between them. */
@@ -40,7 +41,65 @@ type ChatModelDropdownProps = {
   menuAnchor?: 'trigger' | 'container';
   /** `above`: the menu opens upward, for a picker below the message box. */
   menuPlacement?: 'below' | 'above';
+  /**
+   * Studio's chat (with the design switch): this picker sets the model that runs the agent, so it lists only
+   * the Auto and Text tabs. Picture and clip models are picked in the clip card.
+   */
+  studioAgent?: boolean;
 };
+
+/** 11 Dec design: a row's price, written out in full. */
+export type DesignRowPrice = {
+  amount: string;
+  /** Token prices are per million tokens: the row adds "/M". */
+  perMillion: boolean;
+  /** Plain text after the price, for example "free for stakers". */
+  note: string | null;
+};
+
+/** 11 Dec design: "from $1.83 in, $9.15 out" from the row's own prices; other kinds keep their words. */
+export function designRowPrice(model: ChatModel): DesignRowPrice | null {
+  const stakers = model.freeForStakers && !model.free;
+  const byToken = !model.router && !model.free && !model.videoPrice && !model.minImageUsd && !isFreeOffer(model);
+  if (byToken) {
+    const parts = [
+      model.inputUsdPerMillion !== null ? `${formatUsdPerMillion(model.inputUsdPerMillion)} in` : null,
+      model.outputUsdPerMillion !== null ? `${formatUsdPerMillion(model.outputUsdPerMillion)} out` : null,
+    ].filter((part): part is string => part !== null);
+    if (parts.length === 0) return null;
+    return { amount: `from ${parts.join(', ')}`, perMillion: true, note: stakers ? 'free for stakers' : null };
+  }
+  const price = modelPrice(model);
+  if (!price) return null;
+  return { amount: price.text, perMillion: false, note: stakers && price.text !== 'Free for stakers' ? 'free for stakers' : null };
+}
+
+/** 11 Dec design: the TEE tag every listed row shares (so it is said once, not on each row), or null. */
+export function sharedTeeTag(models: ChatModel[]): { label: string; title: string } | null {
+  if (models.length < 2) return null;
+  const first = models[0];
+  const tag = first ? teeTag(first) : null;
+  if (!tag) return null;
+  return models.every((model) => teeTag(model)?.label === tag.label) ? { label: tag.label, title: tag.title } : null;
+}
+
+function lowerFirst(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
+/** 11 Dec design: the left of a row's second line, "Anthropic, partial TEE". */
+export function designRowBy(model: ChatModel, showTee: boolean): string {
+  const maker = model.router
+    ? (model.router.sellerName ? `by ${model.router.sellerName}` : null)
+    : modelLab(model);
+  const tee = showTee ? teeTag(model) : null;
+  return [maker, tee ? (maker ? lowerFirst(tee.label) : tee.label) : null].filter(Boolean).join(', ');
+}
+
+/** The tabs Studio's agent picker keeps. */
+export function isAgentTab(tab: PickerTab): boolean {
+  return tab === 'auto' || tab === 'text';
+}
 
 /**
  * The chat composer's model picker: the gateway's `/v1/models`, one row per
@@ -294,7 +353,11 @@ export function ChatModelDropdown({
   menuAnchor = 'trigger',
   menuPlacement = 'below',
   onUsePrompt,
+  studioAgent = false,
 }: ChatModelDropdownProps) {
+  const design = studioNext('design');
+  const agentOnly = design && studioAgent;
+  const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   useEffect(() => onOpenChange?.(open), [open, onOpenChange]);
   const [query, setQuery] = useState('');
@@ -320,10 +383,12 @@ export function ChatModelDropdown({
   const tabs = useMemo(() => {
     const kinds = new Set(models.map(pickerTabFor));
     return ([['auto', 'Auto'], ['text', 'Text'], ['image', 'Image'], ['video', 'Video'], ['decision', 'Decision']] as const)
-      .filter(([key]) => kinds.has(key));
-  }, [models]);
+      .filter(([key]) => kinds.has(key) && (!agentOnly || isAgentTab(key)));
+  }, [models, agentOnly]);
   const hasFree = useMemo(() => models.some((model) => model.free), [models]);
   const shown = lists[tab];
+  const sharedTee = design ? sharedTeeTag(shown) : null;
+  const freeChip = design && hasFree && (tab === 'text' || tab === 'image');
 
   useDropdownDismiss(ref, open, setOpen);
 
@@ -331,6 +396,7 @@ export function ChatModelDropdown({
     if (!open) {
       setQuery('');
       setFreeOnly(false);
+      setScrolled(false);
       return;
     }
     // Open on the tab of the model in use.
@@ -372,8 +438,51 @@ export function ChatModelDropdown({
 
   const triggerLabel = selected?.label || selectedListedId || (loading ? 'Loading models…' : 'Select a model');
 
+  /** 11 Dec design: name on the first line; maker on the left and the full price on the right of the second. */
+  function designLines(model: ChatModel, end: ReactNode) {
+    const price = designRowPrice(model);
+    return (
+      <>
+        <span className={styles.rowDesignTop}>
+          <span className={styles.rowDesignMark}><ModelMark model={model} size={16} /></span>
+          <span className={styles.rowDesignName}>{model.label}</span>
+          {price?.note && <span className={styles.rowDesignNote}>{price.note}</span>}
+          {end}
+        </span>
+        <span className={styles.rowDesignBottom}>
+          <span className={styles.rowDesignBy}>{designRowBy(model, sharedTee === null)}</span>
+          {price && (
+            <span className={styles.rowDesignPrice}>
+              {price.amount}
+              {price.perMillion && <span className={styles.rowDesignPer} title="per million tokens">/M</span>}
+            </span>
+          )}
+        </span>
+      </>
+    );
+  }
+
   function renderModel(model: ChatModel) {
     const active = model === selected;
+    if (design) {
+      return (
+        <button
+          key={model.id}
+          type="button"
+          className={`${styles.rowDesign}${active ? ` ${styles.rowDesignOn}` : ''}`}
+          role="option"
+          aria-selected={active}
+          aria-label={`${model.label}. ${modelSummary(model)}`}
+          title={modelSummary(model)}
+          onClick={() => {
+            setOpen(false);
+            if (!active) onSelect(model.id);
+          }}
+        >
+          {designLines(model, active ? <HugeiconsIcon icon={Tick02Icon} size={16} strokeWidth={1.5} className={styles.itemCheck} aria-hidden /> : null)}
+        </button>
+      );
+    }
     const tee = teeTag(model);
     const tags = (
       <>
@@ -413,6 +522,39 @@ export function ChatModelDropdown({
   /** A video or decision row: not pickable; it starts or copies a prompt for the chat model. */
   function renderPromptModel(model: ChatModel) {
     const prompt = skillPrompt(model);
+    if (design) {
+      return (
+        <div key={model.id} className={`${styles.rowDesign} ${styles.rowDesignStatic}`}>
+          {designLines(model, (
+            <span className={styles.pickerTags}>
+              {onUsePrompt && (
+                <button
+                  type="button"
+                  className={styles.pickerAction}
+                  aria-label={`Use ${model.label} in the chat`}
+                  onClick={() => {
+                    setOpen(false);
+                    onUsePrompt(prompt);
+                  }}
+                >
+                  Use in chat
+                </button>
+              )}
+              <button
+                type="button"
+                className={styles.pickerAction}
+                aria-label={`Copy a prompt for ${model.label}`}
+                onClick={() => {
+                  void navigator.clipboard?.writeText(prompt).then(() => setCopiedId(model.id)).catch(() => {});
+                }}
+              >
+                {copiedId === model.id ? 'Copied' : 'Copy prompt'}
+              </button>
+            </span>
+          ))}
+        </div>
+      );
+    }
     return (
       <div
         key={model.id}
@@ -474,25 +616,26 @@ export function ChatModelDropdown({
       </button>
       {open && (
         <div
-          className={`${styles.modelDropdownMenu} ${styles.pickerMenu}${menuAnchor === 'container' ? ` ${styles.menuFullWidth}` : ` ${styles.modelMenu}`}${menuPlacement === 'above' ? ` ${styles.menuAbove}` : ''}`}
+          className={`${styles.modelDropdownMenu} ${styles.pickerMenu}${menuAnchor === 'container' ? ` ${styles.menuFullWidth}` : ` ${styles.modelMenu}`}${menuPlacement === 'above' ? ` ${styles.menuAbove}` : ''}${design ? ` ${styles.menuDesign}` : ''}`}
+          onScroll={design ? (event) => setScrolled(event.currentTarget.scrollTop > 0) : undefined}
           role="listbox"
           ref={menuRef}
           style={menuMaxHeight ? { maxHeight: menuMaxHeight } : undefined}
         >
-          <div className={styles.pickerHeader} ref={headerRef}>
+          <div className={`${styles.pickerHeader}${design ? ` ${styles.headerDesign}` : ''}${design && scrolled ? ` ${styles.headerScrolled}` : ''}`} ref={headerRef}>
             <div className={styles.pickerSearchRow}>
               <label className={styles.pickerSearch}>
-                <HugeiconsIcon icon={Search01Icon} size={15} strokeWidth={1.6} aria-hidden />
+                <HugeiconsIcon icon={Search01Icon} size={design ? 16 : 15} strokeWidth={design ? 1.5 : 1.6} aria-hidden />
                 <input
                   ref={searchRef}
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   onKeyDown={holdEnterInSearch}
-                  placeholder="Search models…"
+                  placeholder={design ? 'Search models' : 'Search models…'}
                   aria-label="Search models"
                 />
               </label>
-              {hasFree && (tab === 'text' || tab === 'image') && (
+              {!design && hasFree && (tab === 'text' || tab === 'image') && (
                 <button
                   type="button"
                   className={`${styles.freeFilter}${freeOnly ? ` ${styles.freeFilterOn}` : ''}`}
@@ -503,6 +646,24 @@ export function ChatModelDropdown({
                 </button>
               )}
             </div>
+            {/* 11 Dec design: these two sit after the tabs on screen (CSS order). */}
+            {freeChip && (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={freeOnly}
+                className={`${styles.freeChip}${freeOnly ? ` ${styles.freeChipOn}` : ''}`}
+                onClick={() => setFreeOnly((value) => !value)}
+              >
+                Free only
+              </button>
+            )}
+            {design && (agentOnly || sharedTee) && (
+              <div className={styles.captionDesign}>
+                <span>{agentOnly ? 'Runs the agent' : ''}</span>
+                {sharedTee && <span title={sharedTee.title}>All {lowerFirst(sharedTee.label)}</span>}
+              </div>
+            )}
             {tabs.length > 1 && (
               <div className={styles.pickerTabs} role="tablist">
                 {tabs.map(([key, label]) => (

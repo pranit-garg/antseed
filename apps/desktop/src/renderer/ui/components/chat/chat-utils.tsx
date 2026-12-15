@@ -7,6 +7,8 @@ import {
 } from './chat-safety';
 import type { SensitiveChatArtifact } from './chat-safety';
 import { ChatCopyButton } from './ChatCopyButton';
+import { studioChatCard } from '../studio/next/ChatCards';
+import { StudioCardFallback } from '../studio/next/cardScope';
 
 type MarkdownContentProps = {
   text: string;
@@ -349,8 +351,13 @@ function renderBlockToken(token: MarkdownToken, key: string, highlightQuery?: st
       if (depth === 5) return <h5 key={key}>{children}</h5>;
       return <h6 key={key}>{children}</h6>;
     }
-    case 'code':
-      return <CodeBlock key={key} code={normalizeText(token.text)} lang={token.lang} highlightQuery={highlightQuery} activeHighlight={activeHighlight} />;
+    case 'code': {
+      const block = <CodeBlock key={key} code={normalizeText(token.text)} lang={token.lang} highlightQuery={highlightQuery} activeHighlight={activeHighlight} />;
+      const card = studioChatCard(token.lang, normalizeText(token.text));
+      // Test builds: a studio block that is not a whole quote or plan falls back to this code block.
+      if (card) return <Fragment key={key}><StudioCardFallback.Provider value={block}>{card}</StudioCardFallback.Provider></Fragment>;
+      return block;
+    }
     case 'blockquote': {
       const bqText = flattenPlainText(token.tokens);
       return (
