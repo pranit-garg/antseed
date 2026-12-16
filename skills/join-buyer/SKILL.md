@@ -34,6 +34,16 @@ Use these values; ask the user only for what you cannot infer:
 
 Run the steps in order. Steps 2 and 3 need the user in a browser; wait for them.
 
+### Creator code
+
+If the user gave you this file's address with `ref=<code>` in it (for example `antseed.com/skill.md?ref=kr-minji`), they came from a creator's link. Use the code only when it is letters, digits, `-` and `_`, at most 32 characters, and only when the user gave it; never make one up. Pass it to the installer in Step 1 by putting `ANTSEED_REF=<code>` before `bash`:
+
+```bash
+curl -fsSL https://antseed.com/install.sh | ANTSEED_REF=<code> bash
+```
+
+The installer keeps the code in the gateway's data directory, in `referral.json`. Tell the user the code you passed. Without a code, run Step 1 as written.
+
 ## Step 1: Install and start the gateway
 
 One line:

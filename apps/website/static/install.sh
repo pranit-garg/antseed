@@ -14,6 +14,12 @@
 #   curl -fsSL https://antseed.com/install.sh | bash -s -- --domain gateway.example.com
 #
 # --local forces the per-user install; --server forces the server installer.
+#
+# A creator's code from a setup link (antseed.com/skill.md?ref=<code>) comes in
+# as ANTSEED_REF and is kept in the data directory, so the gateway can credit
+# that creator:
+#
+#   curl -fsSL https://antseed.com/install.sh | ANTSEED_REF=<code> bash
 # Docs: https://antseed.com/docs/quickstart
 
 set -euo pipefail
@@ -24,6 +30,8 @@ PORT="${ANTSEED_GATEWAY_PORT:-8379}"
 DATA_DIR="${ANTSEED_DATA_DIR:-$HOME/.antseed}"
 LOG_FILE="$DATA_DIR/gateway.log"
 DRY_RUN="${ANTSEED_INSTALL_DRY_RUN:-0}"
+REF="${ANTSEED_REF:-}"
+REF_FILE="$DATA_DIR/referral.json"
 NODE_MIN=20
 DOCS_URL="https://antseed.com/docs/install"
 TMP_DIR=""
@@ -138,8 +146,26 @@ open_url() {
   fi
 }
 
+# Keep a creator's code (letters, digits, - and _, up to 32) for a new setup
+# only: not when this data directory already has a wallet (identity.key or
+# identity.enc) or a saved code. ANTSEED_REF=0 or off skips it, and a
+# malformed code is ignored.
+save_ref() {
+  local code
+  code="$(printf '%s' "$REF" | tr '[:upper:]' '[:lower:]')"
+  case "$code" in ""|0|off|no|false) return 0 ;; esac
+  if [[ ! "$code" =~ ^[a-z0-9][a-z0-9_-]{0,31}$ ]]; then note "Ignoring ANTSEED_REF because it is not a creator code"; return 0; fi
+  if [[ -f "$REF_FILE" ]]; then note "A creator code is already saved in $REF_FILE"; return 0; fi
+  if [[ -f "$DATA_DIR/identity.key" || -f "$DATA_DIR/identity.enc" ]]; then note "Not saving creator code $code because Antseed is already set up here"; return 0; fi
+  step "Saving creator code $code"
+  if [[ "$DRY_RUN" == 1 ]]; then note "would write $REF_FILE"; return 0; fi
+  mkdir -p "$DATA_DIR"
+  printf '{"code":"%s","source":"install.sh","savedAt":"%s"}\n' "$code" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$REF_FILE"
+}
+
 install_local() {
   [[ "$#" -eq 0 ]] || die "options are for the Linux server installer; on this machine run it without arguments"
+  save_ref
   ensure_node
   install_cli
   start_gateway
