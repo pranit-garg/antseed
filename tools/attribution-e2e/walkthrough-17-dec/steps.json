@@ -1,0 +1,58 @@
+[
+  {
+    "step": "1",
+    "title": "Agent fetches the skill with the code; server counts it",
+    "file": "01-skill-fetch.png",
+    "status": "works",
+    "caption": "Claude Code fetched skill.md?ref=kr-01 and the stand-in server logged the kr-01 fetch. Live skill.md ignores the code today."
+  },
+  {
+    "step": "2",
+    "title": "Installer gets the code and saves it",
+    "file": "02-install-and-referral.png",
+    "status": "works",
+    "caption": "Claude Code ran the installer with ANTSEED_REF=kr-01 by itself; referral.json holds the code. Fork branch only."
+  },
+  {
+    "step": "3",
+    "title": "One yes links the code to the new wallet",
+    "file": "03-one-yes.png",
+    "status": "stub",
+    "caption": "One question, answered y; only the code and the test wallet address went to the stand-in server, and the file is marked sent."
+  },
+  {
+    "step": "4",
+    "title": "Stored row: code, wallet, first seen",
+    "file": "04-attribution-row.png",
+    "status": "stub",
+    "caption": "The attribution table holds kr-01 and the test wallet. Local SQLite; the real endpoint is not built."
+  },
+  {
+    "step": "5",
+    "title": "Weekly read of deposits and paid usage from Base",
+    "file": "05-weekly-base-read.png",
+    "status": "works",
+    "caption": "Read-only Base read for the test wallet: $0 deposited, $0 paid, as expected for a wallet that never deposited."
+  },
+  {
+    "step": "6a",
+    "title": "Ad page keeps the code; every action stored",
+    "file": "06a-ad-page.png",
+    "status": "stub",
+    "caption": "Phone-width ad page at ?ref=reddit-1 after Copy; view, copy and email lead stored with reddit-1. No email is sent."
+  },
+  {
+    "step": "6b",
+    "title": "Book-a-call page keeps the code with the booking",
+    "file": "06b-call-page.png",
+    "status": "stub",
+    "caption": "Call page at ?ref=li-1 after a test booking; view, copy and booking stored with li-1. No calendar, nobody notified."
+  },
+  {
+    "step": "7",
+    "title": "Google Analytics events",
+    "file": "07-analytics-events.png",
+    "status": "not built",
+    "caption": "Both pages push all six events with the code into dataLayer, but no Google tag is on the pages, so nothing reaches GA today. The GA4 request shown is built as text with a placeholder ID and was not sent."
+  }
+]
