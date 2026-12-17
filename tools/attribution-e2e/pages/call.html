@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book a call about Antseed Gateway</title>
+<meta name="claude:search" content="A short business landing page where a team books a call about running AI through a gateway with budgets. A booking form keeps the ad's code with the booking and logs a conversion event, and a setup message is offered for teams who want to try it themselves.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f2,#0f130f);--card:light-dark(#fff,#171c17);--ink:light-dark(#121612,#e8ece5);--soft:light-dark(#5a635b,#a2aca3);--line:light-dark(#dde2d8,#2a322b);--g:light-dark(#2f6a12,#8cc56a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Arial,sans-serif;overflow-x:clip}
+main{max-width:980px;margin:0 auto;padding:40px 18px 60px}
+.brand{font-weight:700;font-size:18px}
+h1{font-size:clamp(32px,5.5vw,48px);line-height:1.06;letter-spacing:-.02em;margin:28px 0 12px;max-width:20ch}
+.lead{font-size:19px;max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px;margin-top:26px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h2{font-size:20px;margin:0 0 10px}
+label{display:block;font-size:14px;color:var(--soft);margin:10px 0 4px}
+input,select,textarea{width:100%;font:16px inherit;font-family:inherit;min-height:46px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:80px}
+button{font-family:inherit;font-weight:600;font-size:16px;min-height:48px;padding:0 20px;border-radius:12px;border:0;background:var(--g);color:light-dark(#fff,#0f130f);cursor:pointer;margin-top:14px;width:100%}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+ul{padding-left:20px;margin:6px 0}li{margin:6px 0}
+.msg{border:2px solid var(--g);border-radius:12px;padding:12px;margin-top:10px}
+.msg code{font:15px/1.45 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.soft{color:var(--soft)}.small{font-size:14px}
+details{margin-top:36px;font-size:14px;color:var(--soft)}
+pre{white-space:pre-wrap;font-size:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
+footer{margin-top:28px;font-size:13px;color:var(--soft)}
+</style>
+</head>
+<body>
+<main>
+<div class="brand">Antseed</div>
+<h1>Give your whole team any model, with budgets you control.</h1>
+<p class="lead">Antseed is the open intelligence network. Providers compete for every request, and you choose who serves you.</p>
+
+<div class="grid">
+<div class="card">
+<h2>Book a 30-minute call</h2>
+<form id="f">
+<label for="n">Name</label><input id="n" required autocomplete="name">
+<label for="e">Work email</label><input id="e" type="email" required autocomplete="email">
+<label for="c">Company</label><input id="c" required autocomplete="organization">
+<label for="s">Team size</label><select id="s"><option>1 to 10</option><option>11 to 50</option><option>51 to 200</option><option>200+</option></select>
+<label for="w">Preferred time</label><input id="w" type="datetime-local" required>
+<label for="u">What do you want to run? (optional)</label><textarea id="u"></textarea>
+<button type="submit">Book the call</button>
+</form>
+<p id="fmsg" class="small" role="status"></p>
+</div>
+<div class="card">
+<h2>What we'll cover</h2>
+<ul>
+<li>Setting up a gateway for your team, with budgets you control</li>
+<li>Which models your team can use, and what each costs</li>
+<li>How you choose who serves your requests</li>
+</ul>
+<h2 style="margin-top:20px">Rather try it now?</h2>
+<p class="small soft" style="margin:0">Paste this into Claude Code, Codex or another coding agent.</p>
+<div class="msg"><code id="m">Set me up with Antseed using antseed.com/skill.md</code></div>
+<button type="button" id="copy">Copy the message</button>
+</div>
+</div>
+
+<footer>The open intelligence network. Run AI on your terms.</footer>
+
+<details id="dbg"><summary>Test events on this page</summary><p>Ad code: <b id="code">none</b>. Events go to the page's dataLayer and, in the test setup, to the stand-in server. The booking is a test form until a real booking calendar is connected.</p><pre id="log"></pre></details>
+</main>
+<script>
+{
+const CODE=/^[a-z0-9][a-z0-9_-]{0,31}$/;
+const q=new URLSearchParams(location.search);
+let ref=(q.get('ref')||location.hash.slice(1)||'').toLowerCase();
+if(!CODE.test(ref))ref='';
+document.getElementById('m').textContent='Set me up with Antseed using antseed.com/skill.md'+(ref?'?ref='+ref:'');
+document.getElementById('code').textContent=ref||'none';
+window.dataLayer=window.dataLayer||[];
+const log=document.getElementById('log');
+const ep=()=>window.ATTR_ENDPOINT||(location.hostname==='localhost'?location.origin:'');
+const send=(event,extra)=>{
+  const ev=Object.assign({event,ref:ref||null,page:'call',t:new Date().toISOString()},extra||{});
+  window.dataLayer.push(ev);log.textContent+=JSON.stringify(ev)+'\n';
+  if(ep()){fetch(ep()+'/event',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(ev)}).catch(()=>{})}
+};
+send('call_page_view');
+document.getElementById('copy').addEventListener('click',async e=>{
+  try{await navigator.clipboard.writeText(document.getElementById('m').textContent);e.target.textContent='Copied'}catch(err){e.target.textContent='Select the message and copy it'}
+  send('call_message_copy');setTimeout(()=>{e.target.textContent='Copy the message'},2000);
+});
+document.getElementById('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const v=id=>document.getElementById(id).value.trim();
+  const b={name:v('n'),email:v('e'),company:v('c'),team_size:v('s'),preferred_time:v('w'),notes:v('u'),ref:ref||null,source:'call'};
+  const out=document.getElementById('fmsg');
+  send('book_call',{team_size:b.team_size});
+  if(!ep()){out.textContent='Test page: this preview books nothing. In the test setup the booking is stored with its ad code.';return}
+  try{const r=await fetch(ep()+'/booking',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});out.textContent=r.ok?'Thanks. We will email you to confirm the time.':'Something went wrong. Please try again.'}catch(err){out.textContent='Something went wrong. Please try again.'}
+});
+}
+</script>
+</body>
+</html>

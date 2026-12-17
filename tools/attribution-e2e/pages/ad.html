@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up Antseed with your coding agent</title>
+<meta name="claude:search" content="A short ad landing page that shows one setup message to paste into a coding agent, with a copy button and an email-me option for phone visitors. Each ad has its own code in the message, and the page logs a copy event. Clean light page with a big headline and a message card.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f2,#0f130f);--card:light-dark(#fff,#171c17);--ink:light-dark(#121612,#e8ece5);--soft:light-dark(#5a635b,#a2aca3);--line:light-dark(#dde2d8,#2a322b);--g:light-dark(#2f6a12,#8cc56a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Arial,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:40px 18px 60px}
+.brand{font-weight:700;letter-spacing:-.01em;font-size:18px}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.06;letter-spacing:-.02em;margin:28px 0 12px}
+.lead{font-size:19px;max-width:58ch}
+.msg{background:var(--card);border:2px solid var(--g);border-radius:16px;padding:18px;margin:26px 0 10px;display:flex;flex-direction:column;gap:12px}
+.msg code{font:16px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+button{font:600 16px inherit;font-family:inherit;min-height:48px;padding:0 20px;border-radius:12px;border:0;background:var(--g);color:light-dark(#fff,#0f130f);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.soft{color:var(--soft)}.small{font-size:14px}
+.props{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin:28px 0}
+.props div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px}
+.props b{display:block}
+form{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+input{font:16px inherit;font-family:inherit;min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);flex:1 1 220px}
+details{margin-top:36px;font-size:14px;color:var(--soft)}
+pre{white-space:pre-wrap;font-size:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
+footer{margin-top:28px;font-size:13px;color:var(--soft)}
+</style>
+</head>
+<body>
+<main>
+<div class="brand">Antseed</div>
+<h1>Set up Antseed with one message to your coding agent.</h1>
+<p class="lead">Providers compete for every request. You get the best available price and only pay for what you use.</p>
+
+<div class="msg">
+<code id="m">Set me up with Antseed using antseed.com/skill.md</code>
+<button type="button" id="copy">Copy the message</button>
+</div>
+<p class="soft small">Paste it into Claude Code, Codex or another coding agent. It installs a local gateway, and you can start on free models.</p>
+
+<h2 style="font-size:20px;margin:30px 0 4px">On your phone?</h2>
+<p class="soft small" style="margin:0">Get the message by email and paste it into your agent later.</p>
+<form id="f"><input type="email" id="e" required placeholder="you@example.com" aria-label="Email"><button type="submit">Email me the message</button></form>
+<p id="fmsg" class="small" role="status"></p>
+
+<div class="props">
+<div><b>Open access</b>Anyone can buy. Anyone can provide.</div>
+<div><b>Best available prices</b>Providers compete for every request.</div>
+<div><b>Privacy on your terms</b>You choose who serves you.</div>
+</div>
+
+<footer>The open intelligence network. Run AI on your terms.</footer>
+
+<details id="dbg"><summary>Test events on this page</summary><p>Ad code: <b id="code">none</b>. Events go to the page's dataLayer and, in the test setup, to the stand-in server.</p><pre id="log"></pre></details>
+</main>
+<script>
+{
+const CODE=/^[a-z0-9][a-z0-9_-]{0,31}$/;
+const q=new URLSearchParams(location.search);
+let ref=(q.get('ref')||location.hash.slice(1)||'').toLowerCase();
+if(!CODE.test(ref))ref='';
+const base='antseed.com/skill.md';
+document.getElementById('m').textContent='Set me up with Antseed using '+base+(ref?'?ref='+ref:'');
+document.getElementById('code').textContent=ref||'none';
+window.dataLayer=window.dataLayer||[];
+const log=document.getElementById('log');
+const send=(event,extra)=>{
+  const ev=Object.assign({event,ref:ref||null,page:'ad',t:new Date().toISOString()},extra||{});
+  window.dataLayer.push(ev);
+  log.textContent+=JSON.stringify(ev)+'\n';
+  const ep=window.ATTR_ENDPOINT||(location.protocol.startsWith('http')&&location.hostname==='localhost'?location.origin:'');
+  if(ep){try{fetch(ep+'/event',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(ev)}).catch(()=>{})}catch(e){}}
+  return ev;
+};
+send('ad_page_view');
+document.getElementById('copy').addEventListener('click',async e=>{
+  const t=document.getElementById('m').textContent;
+  try{await navigator.clipboard.writeText(t);e.target.textContent='Copied'}catch(err){e.target.textContent='Select the message and copy it'}
+  send('ad_message_copy');
+  setTimeout(()=>{e.target.textContent='Copy the message'},2000);
+});
+document.getElementById('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const email=document.getElementById('e').value.trim();
+  const out=document.getElementById('fmsg');
+  send('ad_email_lead');
+  const ep=window.ATTR_ENDPOINT||(location.hostname==='localhost'?location.origin:'');
+  if(!ep){out.textContent='Test page: no email is sent from this preview.';return}
+  try{const r=await fetch(ep+'/lead',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,ref:ref||null,source:'ad'})});out.textContent=r.ok?'Thanks. The message is on its way to your inbox.':'Something went wrong. Please copy the message above instead.'}catch(err){out.textContent='Something went wrong. Please copy the message above instead.'}
+});
+}
+</script>
+</body>
+</html>
