@@ -1,0 +1,37 @@
+[
+  {
+    "test": "1",
+    "title": "skill.md with the code",
+    "file": "test1-skill-fetch.png",
+    "result": "PASS",
+    "caption": "Byte-identical file; one skill_fetch event with ref=org-colony-free."
+  },
+  {
+    "test": "2",
+    "title": "install.sh with the code",
+    "file": "test2-install-fetch.png",
+    "result": "PASS",
+    "caption": "Byte-identical file; one install_fetch event with ref=org-colony-free."
+  },
+  {
+    "test": "3",
+    "title": "No code or a bad code",
+    "file": "test3-no-or-bad-ref.png",
+    "result": "PASS",
+    "caption": "6 of 6 requests: byte-identical file, nothing sent."
+  },
+  {
+    "test": "4",
+    "title": "GA down or slow",
+    "file": "test4-ga-down-or-slow.png",
+    "result": "PASS",
+    "caption": "File served in 5 to 11 ms with GA down or 8 s slow; only /skill.md and /install.sh run the function."
+  },
+  {
+    "test": "5",
+    "title": "Claude Code with the campaign link",
+    "file": "test5-claude-code-run.png",
+    "result": "PASS",
+    "caption": "Fresh test home: skill_fetch then install_fetch for org-colony-free, referral.json saved, gateway up on free models, $0."
+  }
+]
