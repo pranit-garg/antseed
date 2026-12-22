@@ -84,7 +84,10 @@ install_cli() {
     (npm config set prefix ~/.npm-global, then add ~/.npm-global/bin to PATH), or use a Node version
     manager such as nvm, and run this again. Do not use sudo npm."
   step "Installing @antseed/cli@$CLI_VERSION"
-  run npm install -g --no-fund --no-audit "@antseed/cli@$CLI_VERSION"
+  # npm 12 skips dependency install scripts unless they are allowed, and the CLI
+  # can't start without the native modules they fetch. Older npm ignores the flag.
+  run npm install -g --no-fund --no-audit \
+    --allow-scripts=@antseed/node,better-sqlite3,node-datachannel "@antseed/cli@$CLI_VERSION"
   # Prefer the binary npm just installed over another one earlier on PATH.
   ANTSEED="$prefix/bin/antseed"
   if [[ ! -x "$ANTSEED" ]]; then ANTSEED="$(command -v antseed || true)"; fi

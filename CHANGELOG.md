@@ -6,6 +6,10 @@ This project uses selective package publishing. Each release entry lists the pub
 
 ## Unreleased
 
+### Fixed
+
+- Installer: `curl -fsSL https://antseed.com/install.sh | bash` works with npm 12. npm 12 skips dependency install scripts unless they are allowed, so the CLI was installed without its database and networking modules and the gateway exited with `Could not locate the bindings file`.
+
 ## 2026-12-22 — CLI 0.1.286, Node 0.2.208, Desktop 0.2.117
 
 ### Packages
