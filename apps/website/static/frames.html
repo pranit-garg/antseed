@@ -1,9 +1,16 @@
 <!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Frames</title>
 <style>body{margin:16px;display:flex;gap:16px;align-items:flex-start;background:#d9ddd6}iframe{border:0;flex:none;background:#fff}</style>
 <script>
-// ?f=390x844:light,390x844:dark&p=/  shows a page of this build in frames of those sizes and themes
-const q=new URLSearchParams(location.search),p=q.get('p')||'/',o=q.get('o')||'';
-for(const f of (q.get('f')||'390x844:light').split(',')){const [s,t]=f.split(':'),[w,h]=s.split('x');
+// ?f=390x844:light:copy,390x844:dark:blocked&p=/&m=1  shows a page of this build in frames of those sizes, themes and states.
+// m=1 marks the frame as a phone (html[data-mobile-device]) with a share sheet, as this browser is a computer.
+const q=new URLSearchParams(location.search),p=q.get('p')||'/',m=q.get('m')==='1';
+for(const f of (q.get('f')||'390x844:light').split(',')){const [s,t,act]=f.split(':'),[w,h]=s.split('x');
 const i=document.createElement('iframe');i.width=w;i.height=h;i.allow='clipboard-write; web-share';const [path,hash]=p.split('#');
-i.src=o+path+'?docusaurus-theme='+(t||'light')+(hash?'#'+hash:'');document.body.append(i)}
+i.src=path+'?docusaurus-theme='+(t||'light')+(hash?'#'+hash:'');document.body.append(i);
+const set=setInterval(()=>{const c=i.contentWindow;if(!c||c.location.href==='about:blank'||c.__set)return;c.__set=1;clearInterval(set);
+if(m)Object.defineProperty(c.navigator,'share',{value:async()=>{},configurable:true});
+Object.defineProperty(c.navigator,'clipboard',{value:{writeText:async()=>{if(act==='blocked')throw new Error('blocked')}},configurable:true});
+if(act==='blocked')c.document.execCommand=()=>false},1);
+i.onload=()=>setTimeout(()=>{const d=i.contentDocument.documentElement;if(m)d.setAttribute('data-mobile-device','');
+if(act)[...i.contentDocument.querySelectorAll('#start button')].find(b=>b.textContent.startsWith('Copy'))?.click()},2500)}
 </script>
