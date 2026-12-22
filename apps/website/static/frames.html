@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Frames</title>
+<style>body{margin:16px;display:flex;gap:16px;align-items:flex-start;background:#d9ddd6}iframe{border:0;flex:none;background:#fff}</style>
+<script>
+// ?f=390x844:light,390x844:dark&p=/  shows a page of this build in frames of those sizes and themes
+const q=new URLSearchParams(location.search),p=q.get('p')||'/',o=q.get('o')||'';
+for(const f of (q.get('f')||'390x844:light').split(',')){const [s,t]=f.split(':'),[w,h]=s.split('x');
+const i=document.createElement('iframe');i.width=w;i.height=h;i.allow='clipboard-write; web-share';const [path,hash]=p.split('#');
+i.src=o+path+'?docusaurus-theme='+(t||'light')+(hash?'#'+hash:'');document.body.append(i)}
+</script>
