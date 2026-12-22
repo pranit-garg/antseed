@@ -97,9 +97,9 @@ h1{font:400 clamp(34px,4.2vw,52px)/1.03 'Geist Pixel','Geist',sans-serif;letter-
 .hot{position:relative}.hot::after{content:'';position:absolute;inset:-5px;border:3px solid #e2572b;border-radius:16px;pointer-events:none}
 @media(prefers-reduced-motion:no-preference){.hot::after{animation:p 1.5s ease-in-out infinite}@keyframes p{50%{opacity:.25}}.work .now i{border-top-color:#4a7322;animation:r .8s linear infinite}@keyframes r{to{transform:rotate(1turn)}}}
 
-.skill{border-top:1px solid var(--line);padding:clamp(32px,5vw,64px) clamp(16px,4vw,56px);max-width:1240px;margin:0 auto}
+.skill{border-top:1px solid var(--line);padding:clamp(32px,5vw,64px) clamp(16px,4vw,56px);}
 .skill h2{font:400 clamp(28px,3.4vw,40px)/1.08 'Geist Pixel','Geist',sans-serif;letter-spacing:-.05em;margin:0 0 10px}.skill>p{max-width:68ch;color:var(--soft)}
-.tbl{margin-top:26px}.tbl>div{display:grid;grid-template-columns:minmax(150px,.7fr) 1fr 1.2fr;gap:8px 32px;padding:16px 0;border-top:1px solid var(--line)}.tbl b{font-weight:600}.tbl p:nth-child(2){color:var(--soft)}.tbl .hd{border:0;padding:0 0 10px;font-size:14.5px;color:var(--soft)}
+.tbl{margin-top:26px;max-width:1180px}.tbl>div{display:grid;grid-template-columns:minmax(150px,.7fr) 1fr 1.2fr;gap:8px 32px;padding:16px 0;border-top:1px solid var(--line)}.tbl b{font-weight:600}.tbl p:nth-child(2){color:var(--soft)}.tbl .hd{border:0;padding:0 0 10px;font-size:14.5px;color:var(--soft)}
 .tbl code{font:400 .9em 'Geist Mono',monospace;background:var(--tint);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
 @media(max-width:860px){
 .tbl>div{grid-template-columns:1fr;gap:6px}.tbl .hd{display:none}.tbl p:nth-child(2)::before{content:'Before: '}.tbl p:nth-child(3)::before{content:'After: ';font-weight:600}.skill{padding-bottom:110px}
@@ -134,7 +134,7 @@ main{display:flex;flex-direction:column;padding-bottom:76px}.stage{order:1}.side
 <div><b>Before it installs</b><p>No check. In a cloud session it installs everything, then finds no providers.</p><p>It checks where it runs first. In the cloud it says: "Antseed needs a computer or server that stays on, and I'm not running on one. Two ways to go on."</p></div>
 <div><b>In a cloud session</b><p>Nothing about it.</p><p>It uses a gateway they already run, after three settings and the same line again.</p></div>
 <div><b>Links and funds on a phone</b><p>Gives a <code>localhost</code> link and a card checkout that don't open on a phone.</p><p>Says what opens only on the computer, and offers USDC on Base first as text to copy.</p></div>
-<div><b>Connecting Codex or Claude Code</b><p>Makes Antseed the default for every session.</p><p>Adds it beside their setup, as <code>codex --profile antseed</code> or <code>claude-antseed</code>.</p></div>
+<div><b>Connecting Codex or Claude Code</b><p>Makes Antseed the default in Codex, and loses the key in a new terminal.</p><p>Adds it beside their setup and keeps the key, as <code>codex --profile antseed</code> or <code>claude-antseed</code>.</p></div>
 <div><b>When no models show up</b><p>Moves on to adding funds.</p><p>Says the network is blocked, or that it needs another minute.</p></div>
 <div><b>Two commands that fail</b><p>The model count stops with an error, and the install breaks on npm 12.</p><p>Both work.</p></div>
 </div></section>
@@ -148,7 +148,7 @@ let relay=false,pasted=false,tool='claude',night=false,timer=0,play=0;
 const nav=x=>`<div class="nav"><img src="a/logo.svg" width="92" height="27" alt="Antseed"><button class="bur" data-go="${x?'home':'menu'}" aria-label="${x?'Close menu':'Open menu'}">${x?I.x:I.bur}</button></div>`;
 const site=p=>nav()+`<div class="hero"><div class="pill">We've raised $5.7M, backed by 1confirmation and Spark Capital</div><div class="ttl">The open <span>intelligence network</span></div><div class="pan">${p}</div></div><div class="url"><span>antseed.com</span></div>`;
 const before=(blk)=>`<div class="lb">Copy to your agent</div><div class="pr">${P}</div><button class="big ${blk?'':'hot'}" data-copy>${I.copy}Copy the prompt</button>${blk?`<div class="hand">Your browser blocked copying. Copy this line by hand.<input readonly aria-label="Prompt to copy" value="${P}"></div>`:''}<div class="ft">Paste it into Claude Code, Codex or any coding agent. <a href="https://antseed.com/skill.md">Read the skill →</a></div>`;
-const after=()=>`<div class="done"><em>${I.ok}</em><span><b>Copied to clipboard</b>Now paste it to your agent.</span></div><button class="way hot" data-go="pick"><span><b>Any coding agent</b><span>Claude Code, Codex, Cursor or the one you use.</span></span></button><div class="way"><span><b>From this device</b><span>Pick the agent on your computer or server.</span></span></div><div class="ft"><button data-go="home">Copy again</button> · <a href="https://antseed.com/skill.md">Read the skill →</a></div>`;
+const after=()=>`<div class="done"><em>${I.ok}</em><span><b>Copied to clipboard</b>Now paste it to your agent.</span></div><button class="way hot" data-go="pick"><span><b>Any coding agent</b><span>Claude Code, Codex, Cursor or another.</span></span></button><div class="way"><span><b>From this device</b><span>Pick the agent on your computer or server.</span></span></div><div class="ft"><button data-go="home">Copy again</button> · <a href="https://antseed.com/skill.md">Read the skill →</a></div>`;
 const chat=(name,sub,b,box)=>`<div class="bar">${name}<small>${sub}</small></div><div class="chat">${b}</div>${box||`<div class="box"><div class="in"><span>Reply</span></div></div>`}`;
 const me=`<div class="me">${P}</div>`,BARS=[['Your agent','On my laptop'],['Your agent','On this computer'],['Your agent','In the cloud']];
 const WORK=['Check this is your computer','Install Antseed','Start the gateway','Find providers'];
