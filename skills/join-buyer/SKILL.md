@@ -45,40 +45,51 @@ Use these values; ask the user only for what you cannot infer:
 - `domain`: for `server`, a hostname whose DNS points at the server, to serve HTTPS. Without it the gateway listens only on the server.
 - `tools`: what to connect, asked in Step 6: `claude-code`, `codex`, `opencode`, `cursor`, `hermes`, `openclaw`, `python`, `curl` or `any` (any OpenAI-compatible client)
 
-Below, `$BASE` is the gateway's address without `/v1`: set `BASE=http://localhost:8379` locally, or `BASE=https://<domain>` on a server, in each shell you use. On a server installed with an encrypted wallet passphrase, run CLI commands as `sudo antseed …`.
+Below, `$BASE` is the gateway's address without `/v1`: set `BASE=http://localhost:8379` locally or `BASE=https://<domain>` on a server. On a server installed with an encrypted wallet passphrase, run CLI commands as `sudo antseed …`.
 
-## Step 0: Check that this is the right machine
+## Step 0: Check where you run
 
-The gateway has to stay on. Its buyer finds sellers over UDP and calls them over direct TCP. So it runs on the user's own computer or on a server. What decides is where your commands run, not where the user is typing. Check before you install anything:
+The gateway stays on and reaches sellers directly, so it runs on the user's computer or on a server. What decides is where your commands run, not where the user is typing. Any coding agent there can do this setup.
 
 ```bash
-echo "claude_cloud=${CLAUDE_CODE_REMOTE:-unknown}"; uname -s
+echo "claude_cloud=${CLAUDE_CODE_REMOTE:-unknown} gateway=${ANTSEED_BASE_URL:-none} key=${ANTSEED_API_KEY:+set}"; uname -s
 ```
 
-- **Your commands run in a hosted cloud session**: Claude Code in the cloud (`claude_cloud=true`; only `true` proves anything), Codex cloud, or another temporary container that a service started for this chat. Stop here. These sessions let out only web requests through a proxy, so the buyer finds no sellers, and they pause when the chat goes quiet. Don't install, and don't change the session's network settings. Send the handoff.
-- **You can't run commands** (a chat app): don't describe anything as set up, and don't walk the user through terminal commands. Send the handoff.
-- **Your commands run on the user's own computer or their own server**: go on to Step 1. This holds when they write to you from a phone (Claude Code Remote Control, or Codex connected to a computer): everything works, and the first free answer reaches them on the phone. Read "When the user is on a phone" below.
-  `claude_cloud=unknown` is normal here. `Darwin`, a desktop session, or a home folder with the user's own files and tools means their computer.
-- **None of these signs fits**: treat it as a hosted session and send the handoff.
+- **On the user's computer or server** (also when they write to you from a phone): go on to Step 1. `claude_cloud=unknown` is normal here.
+- **In a hosted cloud session** (`claude_cloud=true`, Codex cloud, or another temporary container started for this chat): don't install. These sessions let out only web requests, so the buyer finds no sellers, and a wallet made here is lost with the session. If `gateway` and `key` are both set, go to "From a cloud session" below. Otherwise send this message.
+- **You can't run commands** (a chat app): don't describe anything as set up. Send this message without its second way.
 
-The handoff, in the user's language, with nothing else around it:
+The message, in the user's language, with nothing else around it:
 
-> Antseed runs on your computer, and I can't reach it from here. Send this line to your computer and paste it into Claude Code, Codex or any agent there:
+> Antseed needs a computer or server that stays on, and I'm not running on one. Two ways to go on:
 >
-> `Set up Antseed for me: https://antseed.com/skill.md`
->
-> Already use your computer from this phone in Claude Code or Codex? Pick the computer there instead of the cloud and paste the same line. It has to be awake.
+> 1. **Your computer or server:** paste this line to any coding agent there, also from your phone if your agent app connects to it.
+>    `Set up Antseed for me: https://antseed.com/skill.md`
+> 2. **You already have an Antseed gateway with a web address:** tell me the address and I'll use it from here.
 
-If the user says they already have a gateway on a server with a domain, skip the install: ask for its base URL and an API key, and go to Step 6. From a hosted cloud session this works once the user allows that domain in the session's network settings.
+### From a cloud session
+
+A cloud session can use a gateway that runs on the user's server at a web address. When they give you the address, tell them to do three things in this cloud environment's settings, then start a new session and send the same line again:
+
+1. Allow the gateway's domain under network access.
+2. Add `ANTSEED_BASE_URL` with the address, such as `https://ai.example.com`.
+3. Add `ANTSEED_API_KEY` with a key from the gateway's console, under **API keys**. They don't paste it in the chat.
+
+In the new session both are set. Check the connection:
+
+```bash
+curl -sS "$ANTSEED_BASE_URL/v1/models" -H "Authorization: Bearer $ANTSEED_API_KEY" | jq '.data | length'
+```
+
+A number means it works: send one short prompt to a model from that list, show the answer, and ask what they want to use it for. Skip Steps 1 to 5, and use `$ANTSEED_BASE_URL` wherever Step 6 says `localhost:8379`. A connection error means the domain isn't allowed yet, and `401` means the key is wrong. `antseed` commands, funding and settings stay on the server or in its console.
 
 ### When the user is on a phone
 
-- A `localhost` address opens only on the computer. Say "on your computer" beside every one you give.
-- Write for a small screen and in plain words: what works now, and the one thing they can do next. When you set up their tools yourself, skip the Step 6 block and give the commands to type instead, such as `codex --profile antseed`.
-- Don't print the API key for a tool you set up yourself: say it is saved in `~/.antseed/first-key.secret` on the computer.
-- When you connect the agent they are talking to you through, keep its current model as the default and add Antseed beside it, as a separate profile or command. If the gateway stops, they can still reach you. Say that a new chat is needed to use it.
-- For funds, offer USDC on Base first and give the address as plain text (`antseed buyer balance --json | jq -r .address`; `antseed buyer deposit` draws a QR code, which a chat can't show): it works from the phone. For a card, say "Tell me when you're at your computer and I'll make you a link", and make the link only then, because it works once and for an hour.
-- The gateway works while the computer is awake, and a closed laptop lid usually ends that. Say it once, in Step 6. For a gateway that is always on, offer https://antseed.com/docs/gateway/migrate.
+- A `localhost` address opens only on the computer the gateway runs on. Say so beside every one you give.
+- Don't print the API key for a tool you set up yourself: say that it is saved in `~/.antseed/first-key.secret`.
+- Set Antseed up beside the agent they are talking to you through, never as its default. If the gateway stops, they can still reach you.
+- For funds, offer USDC on Base first and give the address as text (`antseed buyer balance --json | jq -r .address`). For a card, offer to make the console link when they are at the computer: it works once and for an hour.
+- The gateway works while the computer is awake. Say it once, in Step 6.
 
 ## Step 1: Install and start the gateway
 
@@ -113,7 +124,7 @@ antseed buyer balance --json
 # {"address": "0x…", "walletUSDC": "0.00", "depositsAvailable": "0.00", "depositsReserved": "0.00"}
 ```
 
-- **`depositsAvailable` and `walletUSDC` are both zero, or the command can't fetch the balance twice in a row** (a new user): turn on **free sellers first**, so automatic routing tries a free seller before a paid one:
+- **`depositsAvailable` and `walletUSDC` are both zero** (a new user): turn on **free sellers first**, so automatic routing tries a free seller before a paid one:
 
   ```bash
   antseed gateway settings set-buyer --prefer-free on
@@ -151,8 +162,8 @@ If nothing comes back, wait 30 seconds and run both commands again, for up to tw
 curl -s http://localhost:8377/_antseed/status | jq .peerCount
 ```
 
-- **`0`**: the network is blocked, not slow. The firewall, VPN or hosted session you run in stops UDP or outgoing TCP. Say that, stop, and don't mention funds: they would not help. In a hosted session, send the Step 0 handoff.
-- **Above `0`**: sellers answer, but their trust scores can't be read yet, which comes from the Base network. Say so, wait another minute and try once more. If the list is still empty, say that Antseed is set up but can't pick a provider yet, don't mention funds, and offer to check again later.
+- **`0`**: the network is blocked, not slow. A firewall, VPN or hosted session stops UDP or outgoing TCP. Say that and stop: funds would not help. In a hosted session, send the Step 0 message.
+- **Above `0`**: sellers answer, but their trust scores can't be read yet. Wait another minute, try once more, and otherwise offer to check again later.
 
 If there are models but no free one after two minutes, say so in one line and go to Step 5 and Step 7.
 
@@ -168,11 +179,9 @@ jq -n --arg model "<free model>" --arg prompt "<your prompt>" \
 Then read the request from the gateway's log:
 
 ```bash
-antseed gateway logs --key <keyId> --limit 5
+antseed gateway logs --key <keyId> --limit 1
 # time  tag  status  key  model  seller  latency  in/out tokens  cost
 ```
-
-Take the newest line that names your model: listing the models is logged too. A `-` in the cost column means nothing was charged.
 
 Show the user, in a few lines: the answer, the model, the seller (the shortened peer id from the log), the response time and **cost: $0.00**. One sentence: "That ran on a seller in the Antseed network, through your own gateway, for free."
 
@@ -191,7 +200,7 @@ jq -r '.data[0].b64_json // .images[0] // empty' /tmp/antseed-image.json | base6
 rm /tmp/antseed-image.json
 ```
 
-On a local machine open it (`open` on macOS, `xdg-open` on Linux); on a server give the path. For a user on a phone, show it in the chat if your tools can, and otherwise skip it. If the request fails or no image model is free, skip it silently: images come up again in Step 5.
+On a local machine open it (`open` on macOS, `xdg-open` on Linux); on a server give the path. If the request fails or no image model is free, skip it silently: images come up again in Step 5.
 
 ## Step 5: Show what the network offers
 
@@ -226,7 +235,7 @@ For one model's prices and providers: `antseed gateway routing preview --model <
 
 ## Step 6: Hand over, then set up the user's tools
 
-Give the user everything in one block, the secret exactly once (when they are on a phone, say where it is saved instead, unless they ask for it):
+Give the user everything in one block, the secret exactly once:
 
 > **Your Antseed gateway**
 > - Base URL: `$BASE/v1` (Anthropic-format tools: `$BASE`)
@@ -245,18 +254,6 @@ Then ask **"What do you want to use it for?"** and offer what people use Antseed
 | Your own app or script | `OPENAI_BASE_URL` + key; one key per app, each with its own budget and routing |
 | Images and videos | `gh skill install Antseed/antseed antseed-images` and `antseed-videos` |
 | A second opinion from another model | `gh skill install Antseed/antseed antseed-ask` |
-
-**Keep it on.** The gateway the installer starts on a computer ends when the computer restarts. Before you set up the tools, offer once to keep it on: with the user's yes, stop it and install the background service, which starts at login:
-
-```bash
-kill "$(cat ~/.antseed/gateway.pid)" && sleep 5 && antseed gateway service install
-```
-
-If that fails, bring the gateway back yourself and say that it has to be started again after a restart:
-
-```bash
-nohup antseed gateway start >> ~/.antseed/gateway.log 2>&1 < /dev/null & echo $! > ~/.antseed/gateway.pid
-```
 
 Set up only what the user picks, then send one prompt through each tool to show it works. Each tool can get its own key (`antseed gateway key create --label "<tool>"`), so its usage shows up separately in the log.
 
@@ -421,7 +418,7 @@ The wrappers `antseed claude | codex | opencode` work against it unchanged. Full
 
 - [ ] `antseed --version` prints a version, and `curl -s $BASE/console/api/auth/config` answers
 - [ ] A free model answered in chat, and `antseed gateway logs --limit 1` shows it with cost $0
-- [ ] The user has the base URL, the key and a model (on a phone, the commands to type instead), and saw what the network offers
+- [ ] The user has the base URL, the key and a model, and saw what the network offers
 - [ ] Each tool the user picked answers a prompt through the gateway
 - [ ] If the user funded: the balance shows, the routing preference is set, and a paid model answers
 
