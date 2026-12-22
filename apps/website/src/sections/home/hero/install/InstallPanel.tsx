@@ -21,36 +21,14 @@ function Check(): JSX.Element {
 }
 
 /**
- * Hands the prompt to the system's share sheet, so a visitor on a phone can send it to the computer their agent runs on. `ready` is
- * false until mounted, and where the browser has no share sheet. `failed` says the sheet would not open; closing it without sharing
- * is no failure, and neither is a second tap while it is open.
- */
-function useSendPrompt(): {ready: boolean; failed: boolean; send: () => Promise<void>} {
-  const [ready, setReady] = useState(false);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => setReady(typeof navigator.share === 'function'), []);
-  const send = async () => {
-    setFailed(false);
-    try {
-      await navigator.share({title: 'Set up Antseed', text: AGENT_PROMPT});
-    } catch (e) {
-      const name = e instanceof Error ? e.name : '';
-      setFailed(name !== 'AbortError' && name !== 'InvalidStateError');
-    }
-  };
-  return {ready, failed, send};
-}
-
-/**
  * How to start, the same on every screen: a prompt to copy into a coding agent, which reads the setup skill and does the rest. Once
- * it is copied the block says so and where to paste it. The gateway the skill installs runs on a computer, so on a phone or tablet
- * both ways end there: an agent app that works on the computer, or the prompt sent to it. The two faces share one cell, so the block keeps its
- * height. Where the browser blocks copying, the prompt shows under the button, selected to copy by hand.
+ * it is copied the block says so and where to paste it: any coding agent that works on a computer or a server, where the gateway the
+ * skill installs runs. The two faces share one cell, so the block keeps its height. Where the browser blocks copying, the prompt shows
+ * under the button, selected to copy by hand.
  */
 export function InstallPanel({rootRef}: {rootRef?: RefObject<HTMLDivElement | null>}): JSX.Element {
   useBrokenLinks().collectAnchor(AGENT_START_ID);
   const {copied: justCopied, copy} = useCopy();
-  const {ready: canSend, failed: sendFailed, send} = useSendPrompt();
   const [copied, setCopied] = useState(false);
   const [again, setAgain] = useState(false);
   const [manual, setManual] = useState(false);
@@ -86,7 +64,7 @@ export function InstallPanel({rootRef}: {rootRef?: RefObject<HTMLDivElement | nu
           </div>
         )}
         <p className={styles.foot}>
-          Paste it into Claude Code, Codex or any agent<span className={styles.onPhone}> on your computer</span>.{' '}
+          Paste it into Claude Code, Codex or any coding agent.{' '}
           <a href={SKILL_HREF} target="_blank" rel="noopener">Read the skill →</a>
         </p>
       </div>
@@ -95,21 +73,14 @@ export function InstallPanel({rootRef}: {rootRef?: RefObject<HTMLDivElement | nu
           <Check />
           <span>
             <b>Copied to clipboard</b>{' '}
-            <span className={styles.onMobile}>Antseed runs on your computer. Paste it there.</span>
-            <span className={styles.onComputer}>Now paste it to your agent.</span>
+            <span>Now paste it to your agent.</span>
           </span>
         </p>
         <ul className={styles.ways}>
+          <li><span><b>Any coding agent</b> Claude Code, Codex, Cursor or the one you use.</span></li>
           <li>
-            <span className={styles.onMobile}><b>From this device</b> In Claude Code or Codex, pick your computer, not the cloud.</span>
-            <span className={styles.onComputer}><b>On this computer</b> Open your agent and paste.</span>
-          </li>
-          <li>
-            <span>
-              <b><span className={styles.onMobile}>At your computer</span><span className={styles.onComputer}>On another computer</span></b>{' '}
-              {canSend && !sendFailed ? 'Send yourself the prompt.' : 'Open antseed.com there and copy it.'}
-            </span>
-            {canSend && <button className={styles.action} type="button" onClick={send}>Send →</button>}
+            <span className={styles.onMobile}><b>From this device</b> Pick the agent on your computer or server.</span>
+            <span className={styles.onComputer}><b>On a server</b> Paste it to the agent there.</span>
           </li>
         </ul>
         <p className={styles.foot}>
@@ -117,9 +88,7 @@ export function InstallPanel({rootRef}: {rootRef?: RefObject<HTMLDivElement | nu
           <span aria-hidden="true"> · </span>
           <a href={SKILL_HREF} target="_blank" rel="noopener">Read the skill →</a>
         </p>
-        <p className={styles.said} role="status">
-          {again && justCopied && 'Copied to clipboard'}{sendFailed && 'The share sheet did not open. Open antseed.com on your computer.'}
-        </p>
+        <p className={styles.said} role="status">{again && justCopied && 'Copied to clipboard'}</p>
       </div>
     </div>
   );

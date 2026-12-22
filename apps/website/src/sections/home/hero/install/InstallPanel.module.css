@@ -38,7 +38,7 @@
   overflow-wrap: anywhere; }
 :global(:root[data-theme='dark']) .command { color: var(--cmd); }
 
-/* the block's buttons: the copy (green on a phone, where it stands alone), and the share sheet once it is copied */
+/* the copy button: green on a phone, where it stands alone */
 :where(.action) { all: unset; }
 .action { position: relative; display: flex; flex: none; align-items: center; justify-content: center; height: var(--action-height, 36px); padding: 0 14px;
   border-radius: 6px; background: var(--action-fill, var(--site-fill)); color: #fafafa; font: 500 13px/1 var(--site-font-ui); white-space: nowrap; cursor: pointer; transition: background .15s;
@@ -56,7 +56,7 @@
 
 /* where to paste it: two cells side by side, one over the other on a phone */
 .ways { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
-.ways li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; margin: 0; padding: 4px 6px 4px 12px; border-radius: 8px;
+.ways li { display: flex; align-items: center; min-height: 48px; margin: 0; padding: 4px 12px; border-radius: 8px;
   background: var(--tint); font: 400 12.5px/18px var(--site-font-ui); color: var(--foot); }
 .ways b { display: block; font-weight: 500; font-size: 13px; color: var(--cmd); }
 
@@ -80,13 +80,13 @@
 /* read out, not shown: what a tap did where only a button's words changed */
 .said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* a phone or tablet at any width (html[data-mobile-device]) is told where its computer comes in; a computer is not */
+/* a phone or tablet at any width (html[data-mobile-device]) is told where to run the agent; a computer already does */
 .onMobile { display: none; }
 :global(html[data-mobile-device]) .install .onMobile { display: inline; }
 :global(html[data-mobile-device]) .install .onComputer { display: none; }
 
 .onPhone { display: none; }
-/* a phone: the prompt reads whole over a full-width button, and the two ways to paste it stand one over the other */
+/* a phone: the prompt reads whole over a full-width button, and the two notes on where to paste it stand one over the other */
 @media (max-width: 760px) {
   .install { width: 420px; }
   .install .prompt { --action-height: 48px; flex-direction: column; align-items: stretch; gap: 10px; height: auto; margin-top: 0; padding: 0; background: none; }
@@ -96,7 +96,7 @@
   .face .done { gap: 12px; min-height: 48px; }
   .done .check { width: 36px; height: 36px; }
   .done span b { display: block; font-size: 17px; line-height: 22px; }
-  .face .ways { --action-height: 40px; grid-template-columns: minmax(0, 1fr); }
-  .face .ways li { min-height: 56px; padding: 6px 8px 6px 14px; }
+  .face .ways { grid-template-columns: minmax(0, 1fr); }
+  .face .ways li { min-height: 56px; padding: 6px 14px; }
   .install .foot { text-align: center; }
 }
