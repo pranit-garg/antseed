@@ -17,7 +17,7 @@ import {
 } from '@site/src/lib/analytics';
 import {useDocumentReveal} from '@site/src/lib/useDocumentReveal';
 import {startStatsCheck} from '@site/src/lib/statsFallback';
-import {DEVICE_CHECKED_ATTR, MOBILE_DEVICE_ATTR, observeDevice, TOUCH_ONLY_ATTR} from '@site/src/lib/mobileDevice';
+import {MOBILE_DEVICE_ATTR, observeDevice} from '@site/src/lib/mobileDevice';
 import {DESKTOP_DOWNLOAD_ATTR, DIRECT_DOWNLOAD_ATTR, shouldRouteToGetStarted} from '@site/src/lib/useMobileGetStarted';
 import {
   RELEASES_URL,
@@ -235,14 +235,11 @@ function useHashLanding() {
   }, [pathname, hash]);
 }
 
-/** Marks a phone or tablet on <html> (MOBILE_DEVICE_ATTR, TOUCH_ONLY_ATTR), for the phone's ways in that CSS shows at any width, and
- *  that the check has run (DEVICE_CHECKED_ATTR); kept current as the primary input changes. */
+/** Marks a phone or tablet on <html> (MOBILE_DEVICE_ATTR), for the phone's ways in that CSS shows at any width; kept current as the
+ *  primary input changes. */
 function useMobileDeviceMark() {
   useEffect(() => observeDevice((kind) => {
-    const root = document.documentElement;
-    root.toggleAttribute(MOBILE_DEVICE_ATTR, kind !== 'computer');
-    root.toggleAttribute(TOUCH_ONLY_ATTR, kind === 'touch-only');
-    root.setAttribute(DEVICE_CHECKED_ATTR, '');
+    document.documentElement.toggleAttribute(MOBILE_DEVICE_ATTR, kind !== 'computer');
   }), []);
 }
 

@@ -4,3 +4,7 @@
   font: 400 13px/20px var(--site-font-ui); color: var(--site-text); text-align: center;
 }
 .field:focus-visible { outline: 2px solid var(--site-accent); outline-offset: 2px; }
+/* under 16px, iOS zooms the page in when the field takes focus */
+@media (pointer: coarse) {
+  .field { font-size: 16px; }
+}

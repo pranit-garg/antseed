@@ -1,15 +1,15 @@
 /* The install block: 600px wide on a 4px rhythm: 12 inside, the label (36), 12, the row (48), 12, the line under it (20). A warm glass
    over the meadow by day, the gateway terminal's smoked green at night. */
-.install { --cmd: #0a1a12; --foot: rgba(10, 26, 18, .62); --focus: #789f00;
+.install { --cmd: #0a1a12; --foot: rgba(10, 26, 18, .72); --focus: #789f00;
   --tint: rgba(10, 26, 18, .1); --over: #456b1f;
-  position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 16px; width: 600px; max-width: 100%; padding: 12px; border-radius: 12px;
+  position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 16px; scroll-margin-top: 20px; width: 600px; max-width: 100%; padding: 12px; border-radius: 12px;
   box-shadow: inset 0 0 0 .5px #c3c3c3, inset 0 0 0 1px rgba(255, 255, 255, .75);
   background: rgba(255, 253, 219, .33); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); }
 /* a second stroke, added over the first, lighter toward the left edge */
 .install::before { content: ''; position: absolute; inset: 0; padding: .5px; border-radius: inherit; pointer-events: none; mix-blend-mode: plus-lighter;
   background: radial-gradient(100% 100% at 0% 50%, #171e02, rgba(130, 146, 81, 0));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
-:global(:root[data-theme='dark']) .install { --cmd: #eceee9; --foot: rgba(236, 238, 233, .62); --focus: #98c463;
+:global(:root[data-theme='dark']) .install { --cmd: #eceee9; --foot: rgba(236, 238, 233, .72); --focus: #98c463;
   --tint: rgba(190, 228, 170, .1); --over: var(--site-fill-hover);
   background: rgba(14, 33, 23, .64);
   box-shadow: inset 0 0 0 .5px rgba(150, 200, 145, .42), inset 0 .5px 0 0 rgba(190, 228, 170, .16), 0 12px 32px 0 rgba(8, 26, 14, .26);
@@ -23,7 +23,7 @@
 /* the line over the prompt, and what takes its place once it is copied */
 .label { display: flex; align-items: center; height: 36px; margin: 0; padding: 0 4px; font: 500 13px/1 var(--site-font-ui); color: var(--cmd); }
 .done { display: flex; align-items: center; gap: 10px; min-height: 36px; margin: 0; padding: 0 4px; font: 400 13px/20px var(--site-font-ui); color: var(--foot); }
-.install .done:focus-visible { outline: none; }
+.install .done:focus-visible, .install:focus { outline: none; }
 .done b { font-weight: 600; font-size: 14px; color: var(--cmd); }
 .check { flex: none; width: 24px; height: 24px; }
 .check circle { fill: var(--site-fill); }
@@ -77,6 +77,14 @@
 .action::after { inset: -4px 0; }
 .foot a::after, .foot button::after { inset: -12px -4px; }
 
+/* read out, not shown: what a tap did where only a button's words changed */
+.said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* a phone or tablet at any width (html[data-mobile-device]) is told where its computer comes in; a computer is not */
+.onMobile { display: none; }
+:global(html[data-mobile-device]) .install .onMobile { display: inline; }
+:global(html[data-mobile-device]) .install .onComputer { display: none; }
+
 .onPhone { display: none; }
 /* a phone: the prompt reads whole over a full-width button, and the two ways to paste it stand one over the other */
 @media (max-width: 760px) {
@@ -84,8 +92,7 @@
   .install .prompt { --action-height: 48px; flex-direction: column; align-items: stretch; gap: 10px; height: auto; margin-top: 0; padding: 0; background: none; }
   .prompt .command { padding: 12px 14px; border-radius: 8px; background: var(--tint); }
   .action.copy { border-radius: 8px; font-size: 15px; }
-  .copy .onPhone, .ways .onPhone { display: inline; }
-  .onWide { display: none; }
+  .copy .onPhone { display: inline; }
   .face .done { gap: 12px; min-height: 48px; }
   .done .check { width: 36px; height: 36px; }
   .done span b { display: block; font-size: 17px; line-height: 22px; }
