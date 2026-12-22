@@ -86,7 +86,7 @@ export function InstallPanel({rootRef}: {rootRef?: RefObject<HTMLDivElement | nu
           </div>
         )}
         <p className={styles.foot}>
-          Paste it into Claude Code, Codex or any agent<span className={styles.onPhone}> on your computer</span>. It starts you on free models.{' '}
+          Paste it into Claude Code, Codex or any agent<span className={styles.onPhone}> on your computer</span>.{' '}
           <a href={SKILL_HREF} target="_blank" rel="noopener">Read the skill →</a>
         </p>
       </div>
