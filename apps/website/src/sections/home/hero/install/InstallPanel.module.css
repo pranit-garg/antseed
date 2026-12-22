@@ -21,7 +21,7 @@
 /* the line over the prompt. Once it is copied it says so as the site's titles do: dot-matrix letters, a statement and its quieter
    second half, beside a check mark lit on a field of dots */
 .label { display: flex; align-items: center; gap: 12px; min-height: 36px; margin: 0; padding: 0 4px; font: 500 13px/20px var(--site-font-ui); color: var(--cmd); }
-.said { font: 400 20px/24px var(--site-font-pixel); font-variation-settings: 'ELSH' 40; letter-spacing: -.8px; }
+.said { font: 400 20px/24px var(--site-font-pixel); font-variation-settings: 'ELSH' 20; letter-spacing: -.8px; }
 .said > span { color: var(--foot); }
 .install:focus { outline: none; }
 .check { flex: none; width: 28px; height: 28px; fill: var(--cmd); }
@@ -78,9 +78,9 @@
   .prompt .command { padding: 12px 14px; border-radius: 8px; background: var(--tint); }
   .copy { border-radius: 8px; font-size: 15px; }
   .install .onPhone { display: inline; }
-  .label { gap: 14px; min-height: 52px; }
-  .said { font-size: 24px; line-height: 26px; letter-spacing: -1px; }
+  .label { min-height: 52px; }
+  .said { font-size: 21px; line-height: 26px; }
   .said > span { display: block; }
-  .check { width: 48px; height: 48px; }
+  .check { width: 44px; height: 44px; }
   .install .foot { text-align: center; }
 }

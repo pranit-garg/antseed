@@ -49,7 +49,7 @@ export function InstallPanel({rootRef}: {rootRef?: RefObject<HTMLDivElement | nu
     <div ref={rootRef} id={AGENT_START_ID} className={styles.install} role="group" aria-label="Set up Antseed with your agent" tabIndex={-1} {...{[UI_ATTR]: ''}}>
       <p className={styles.label} role="status">
         {copied
-          ? <><DotCheck /><span className={styles.said}>Copied to clipboard. <span>Now paste it to your agent.</span></span></>
+          ? <><DotCheck /><span className={styles.said}>Copied to clipboard. <span>Paste it to your agent.</span></span></>
           : 'Copy to your agent'}
       </p>
       <div className={styles.prompt}>
