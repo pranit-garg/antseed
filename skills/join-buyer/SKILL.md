@@ -52,12 +52,13 @@ Below, `$BASE` is `http://localhost:8379` locally or `https://<domain>` on a ser
 The gateway has to stay on. Its buyer finds sellers over UDP and calls them over direct TCP. So it runs on the user's own computer or on a server. What decides is where your commands run, not where the user is typing. Check before you install anything:
 
 ```bash
-echo "cloud=${CLAUDE_CODE_REMOTE:-no}"; uname -s
+echo "claude_cloud=${CLAUDE_CODE_REMOTE:-unknown}"; uname -s
 ```
 
-- **Your commands run on the user's computer or their server**: go on to Step 1. This holds when they write to you from a phone (Claude Code Remote Control, or Codex connected to a computer): everything works, and the first free answer reaches them on the phone. Read "When the user is on a phone" below.
-- **Your commands run in a hosted cloud session**: `cloud=true` above (Claude Code sets it in the cloud and never on a computer), Codex cloud, or another temporary container that a service started for this chat. Stop here. These sessions let out only web requests through a proxy, so the buyer finds no sellers, and they pause when the chat goes quiet. Don't install, and don't change the session's network settings. Send the handoff.
+- **Your commands run in a hosted cloud session**: Claude Code in the cloud (`claude_cloud=true`; only `true` proves anything), Codex cloud, or another temporary container that a service started for this chat. Stop here. These sessions let out only web requests through a proxy, so the buyer finds no sellers, and they pause when the chat goes quiet. Don't install, and don't change the session's network settings. Send the handoff.
 - **You can't run commands** (a chat app): don't describe anything as set up, and don't walk the user through terminal commands. Send the handoff.
+- **Your commands run on the user's own computer or their own server**: go on to Step 1. This holds when they write to you from a phone (Claude Code Remote Control, or Codex connected to a computer): everything works, and the first free answer reaches them on the phone. Read "When the user is on a phone" below.
+- **You can't tell**: treat it as a hosted session and send the handoff.
 
 The handoff, in the user's language, with nothing else around it:
 
@@ -71,9 +72,11 @@ If the user says they already have a gateway on a server with a domain, skip the
 
 ### When the user is on a phone
 
-- A `localhost` address opens only on the computer. Say so beside the console link and the base URL: "Open this on your computer."
-- Show a picture in the chat if you can, or give its path. `open` shows it on the computer's own screen.
-- The gateway works while the computer is awake. Say it once, at the handoff in Step 6. For a gateway that is always on, offer https://antseed.com/docs/gateway/migrate.
+- A `localhost` address opens only on the computer. Say "on your computer" beside every one you give.
+- Don't print the API key for a tool you set up yourself: say it is saved in `~/.antseed/first-key.secret` on the computer.
+- When you connect the agent they are talking to you through, keep its current model as the default and add Antseed beside it, as a separate profile or command. If the gateway stops, they can still reach you. Say that a new chat is needed to use it.
+- For funds, offer USDC on Base first and give the address as plain text (`antseed buyer deposit --no-watch`): it works from the phone. For a card, say "Tell me when you're at your computer and I'll make you a link", and make the link only then, because it works once and for an hour.
+- The gateway works while the computer is awake, and a closed laptop lid usually ends that. Say it once, in Step 6. For a gateway that is always on, offer https://antseed.com/docs/gateway/migrate.
 
 ## Step 1: Install and start the gateway
 
@@ -138,7 +141,7 @@ jq -r '[.data[] | select(.type == "text" and any(.peers[]; .inputUsdPerMillion =
        | (map(select(.capabilities.tool_use == true)) + .) | .[0].id // empty' /tmp/antseed-models.json
 ```
 
-If nothing comes back, the buyer may still be discovering sellers: wait 30 seconds and run it again. If `/v1/models` is still empty after two minutes, the network is blocked, not slow: the firewall, VPN or hosted session you run in stops UDP or outgoing TCP. Say that, stop, and don't mention funds: they would not help. If there are models but no free one, say so in one line and go to Step 5 and Step 7.
+If nothing comes back, the buyer may still be discovering sellers: wait 30 seconds and run it again. If `/v1/models` is still empty after two minutes, the network is blocked, not slow: the firewall, VPN or hosted session you run in stops UDP or outgoing TCP. Say that, stop, and don't mention funds: they would not help. In a hosted session, send the Step 0 handoff. If there are models but no free one, say so in one line and go to Step 5 and Step 7.
 
 Ask it something that shows it off in one short answer, in the user's language: a two-line summary of what the user is working on (look at the current folder), or a short poem about their project. Stream nothing; keep the reply small:
 
