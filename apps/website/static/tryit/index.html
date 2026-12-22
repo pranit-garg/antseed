@@ -96,9 +96,9 @@ h1{font:400 clamp(34px,4.2vw,52px)/1.03 'Geist Pixel','Geist',sans-serif;letter-
 
 .where{border-top:1px solid var(--line);padding:clamp(32px,5vw,64px) clamp(16px,4vw,56px)}
 .where h2{font:400 clamp(28px,3.4vw,40px)/1.08 'Geist Pixel','Geist',sans-serif;letter-spacing:-.05em;margin:0 0 10px}.where>p{max-width:62ch;color:var(--soft)}
-.where dl{margin:26px 0 0;max-width:900px}.where dl div{display:grid;grid-template-columns:minmax(170px,.6fr) 1.4fr;gap:4px 32px;padding:16px 0;border-top:1px solid var(--line)}.where dt{font-weight:600}.where dd{margin:0}
+.where dl{margin:26px 0 0;max-width:900px}.where dl div{display:grid;grid-template-columns:minmax(170px,.6fr) 1.4fr;gap:4px 32px;padding:16px 0;border-top:1px solid var(--line)}.where dt{font-weight:600}.where dd{margin:0}.quote{display:block;margin-top:10px;padding:12px 16px;border-radius:10px;background:var(--tint)}
 @media(max-width:860px){
-.where{padding-bottom:110px}.where dl div{grid-template-columns:1fr}
+.where:last-of-type{padding-bottom:110px}.where dl div{grid-template-columns:1fr}
 main{display:flex;flex-direction:column;padding-bottom:76px}.stage{order:1}.side{order:2}
 .stage{position:relative;height:auto;padding:22px 0}.sum{max-height:none}.sum dl div{grid-template-columns:1fr}
 .side{max-width:none;padding:22px 16px}
@@ -129,6 +129,31 @@ main{display:flex;flex-direction:column;padding-bottom:76px}.stage{order:1}.side
 <div><dt>In the cloud</dt><dd>It connects to an Antseed gateway the person already runs. If they don't have one, it tells them to paste the prompt on a computer or server. Setting everything up in the cloud isn't possible yet.</dd></div>
 <div><dt>In a chat app that can't run commands</dt><dd>It says so, and where to paste the prompt instead.</dd></div>
 </dl>
+</section>
+<section class="where">
+<h2>How the skill works today</h2>
+<p>It's one text file at antseed.com/skill.md. Any coding agent can read it and follow these steps.</p>
+<dl>
+<div><dt>1. Install</dt><dd>It installs Antseed on the machine the agent runs on. It never checks whether that is a real computer or a cloud session.</dd></div>
+<div><dt>2. Check the wallet</dt><dd>It looks for funds. None are needed yet.</dd></div>
+<div><dt>3. Make a key</dt><dd>It creates an API key and saves it in a file for the person's tools.</dd></div>
+<div><dt>4. First answer</dt><dd>It asks a model something about their project and shows the answer.</dd></div>
+<div><dt>5. Show the network</dt><dd>It lists the models and providers they can reach.</dd></div>
+<div><dt>6. Connect tools</dt><dd>It asks what they want to use Antseed for, then sets up Claude Code, Codex, Cursor or their own app.</dd></div>
+<div><dt>7. Add funds</dt><dd>Only now does it give a link to pay by card or with USDC on Base. It never sends funds or suggests an amount.</dd></div>
+<div><dt>8. Set a preference</dt><dd>It asks whether cost, quality or speed matters most, and picks providers to match.</dd></div>
+</dl>
+</section>
+<section class="where">
+<h2>What needs Shahaf's OK</h2>
+<p>The skill is the live file every agent reads, so its changes wait for Shahaf. The homepage and installer changes are separate.</p>
+<dl>
+<div><dt>Check first, then install</dt><dd>In a cloud session it stops before installing, and says this:<span class="quote">Antseed needs a computer or server that stays on, and I'm not running on one. Two ways to go on:<br>1. Your computer or server: paste this line to any coding agent there, also from your phone if your agent app connects to it.<br>2. You already have an Antseed gateway with a web address: tell me the address and I'll use it from here.</span></dd></div>
+<div><dt>Leave Codex's default alone</dt><dd>Antseed is added beside the person's own setup. Making it the default becomes their choice.</dd></div>
+<div><dt>Tested</dt><dd>From the prompt to working tools, on a private test network. Not yet on the live network, a Mac or a real phone.</dd></div>
+<div><dt>Not part of this</dt><dd>Setting everything up from the cloud. It worked in a test, but Antseed would need to host a relay for it.</dd></div>
+</dl>
+<p style="margin-top:22px"><a href="https://github.com/Antseed/antseed/compare/main...pranit-garg:antseed:docs/skill-where-it-runs">Read the exact changes on GitHub</a></p>
 </section>
 <script>
 {
