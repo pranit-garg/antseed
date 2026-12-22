@@ -45,7 +45,7 @@ Use these values; ask the user only for what you cannot infer:
 - `domain`: for `server`, a hostname whose DNS points at the server, to serve HTTPS. Without it the gateway listens only on the server.
 - `tools`: what to connect, asked in Step 6: `claude-code`, `codex`, `opencode`, `cursor`, `hermes`, `openclaw`, `python`, `curl` or `any` (any OpenAI-compatible client)
 
-Below, `$BASE` is `http://localhost:8379` locally or `https://<domain>` on a server, without `/v1`. On a server installed with an encrypted wallet passphrase, run CLI commands as `sudo antseed …`.
+Below, `$BASE` is the gateway's address without `/v1`: set `BASE=http://localhost:8379` locally, or `BASE=https://<domain>` on a server, in each shell you use. On a server installed with an encrypted wallet passphrase, run CLI commands as `sudo antseed …`.
 
 ## Step 0: Check that this is the right machine
 
@@ -58,7 +58,8 @@ echo "claude_cloud=${CLAUDE_CODE_REMOTE:-unknown}"; uname -s
 - **Your commands run in a hosted cloud session**: Claude Code in the cloud (`claude_cloud=true`; only `true` proves anything), Codex cloud, or another temporary container that a service started for this chat. Stop here. These sessions let out only web requests through a proxy, so the buyer finds no sellers, and they pause when the chat goes quiet. Don't install, and don't change the session's network settings. Send the handoff.
 - **You can't run commands** (a chat app): don't describe anything as set up, and don't walk the user through terminal commands. Send the handoff.
 - **Your commands run on the user's own computer or their own server**: go on to Step 1. This holds when they write to you from a phone (Claude Code Remote Control, or Codex connected to a computer): everything works, and the first free answer reaches them on the phone. Read "When the user is on a phone" below.
-- **You can't tell**: treat it as a hosted session and send the handoff.
+  `claude_cloud=unknown` is normal here. `Darwin`, a desktop session, or a home folder with the user's own files and tools means their computer.
+- **None of these signs fits**: treat it as a hosted session and send the handoff.
 
 The handoff, in the user's language, with nothing else around it:
 
@@ -73,6 +74,7 @@ If the user says they already have a gateway on a server with a domain, skip the
 ### When the user is on a phone
 
 - A `localhost` address opens only on the computer. Say "on your computer" beside every one you give.
+- Write for a small screen and in plain words: what works now, and the one thing they can do next. When you set up their tools yourself, skip the Step 6 block and give the commands to type instead, such as `codex --profile antseed`.
 - Don't print the API key for a tool you set up yourself: say it is saved in `~/.antseed/first-key.secret` on the computer.
 - When you connect the agent they are talking to you through, keep its current model as the default and add Antseed beside it, as a separate profile or command. If the gateway stops, they can still reach you. Say that a new chat is needed to use it.
 - For funds, offer USDC on Base first and give the address as plain text (`antseed buyer balance --json | jq -r .address`; `antseed buyer deposit` draws a QR code, which a chat can't show): it works from the phone. For a card, say "Tell me when you're at your computer and I'll make you a link", and make the link only then, because it works once and for an hour.
@@ -150,7 +152,7 @@ curl -s http://localhost:8377/_antseed/status | jq .peerCount
 ```
 
 - **`0`**: the network is blocked, not slow. The firewall, VPN or hosted session you run in stops UDP or outgoing TCP. Say that, stop, and don't mention funds: they would not help. In a hosted session, send the Step 0 handoff.
-- **Above `0`**: sellers answer, but their trust scores can't be read yet, which comes from the Base network. Say so, wait another minute and try again.
+- **Above `0`**: sellers answer, but their trust scores can't be read yet, which comes from the Base network. Say so, wait another minute and try once more. If the list is still empty, say that Antseed is set up but can't pick a provider yet, don't mention funds, and offer to check again later.
 
 If there are models but no free one after two minutes, say so in one line and go to Step 5 and Step 7.
 
@@ -166,11 +168,11 @@ jq -n --arg model "<free model>" --arg prompt "<your prompt>" \
 Then read the request from the gateway's log:
 
 ```bash
-antseed gateway logs --key <keyId> --limit 1
+antseed gateway logs --key <keyId> --limit 5
 # time  tag  status  key  model  seller  latency  in/out tokens  cost
 ```
 
-A `-` in the cost column means nothing was charged.
+Take the newest line that names your model: listing the models is logged too. A `-` in the cost column means nothing was charged.
 
 Show the user, in a few lines: the answer, the model, the seller (the shortened peer id from the log), the response time and **cost: $0.00**. One sentence: "That ran on a seller in the Antseed network, through your own gateway, for free."
 
@@ -189,7 +191,7 @@ jq -r '.data[0].b64_json // .images[0] // empty' /tmp/antseed-image.json | base6
 rm /tmp/antseed-image.json
 ```
 
-On a local machine open it (`open` on macOS, `xdg-open` on Linux); on a server give the path. If the request fails or no image model is free, skip it silently: images come up again in Step 5.
+On a local machine open it (`open` on macOS, `xdg-open` on Linux); on a server give the path. For a user on a phone, show it in the chat if your tools can, and otherwise skip it. If the request fails or no image model is free, skip it silently: images come up again in Step 5.
 
 ## Step 5: Show what the network offers
 
@@ -210,7 +212,7 @@ jq '{
 }' /tmp/antseed-models.json
 ```
 
-Leave out the `decision` type (routing services). Present it like this, with the real numbers:
+Leave out the `decision` type (routing services) and any type with no models. Present it like this, with the real numbers:
 
 > **What your gateway can reach right now**
 > - **Text:** N models from M providers, K of them free right now: e.g. `deepseek-v4-flash`, `kimi-k2.6`, `gpt-oss-120b`
@@ -244,23 +246,27 @@ Then ask **"What do you want to use it for?"** and offer what people use Antseed
 | Images and videos | `gh skill install Antseed/antseed antseed-images` and `antseed-videos` |
 | A second opinion from another model | `gh skill install Antseed/antseed antseed-ask` |
 
-Set up only what the user picks, then send one prompt through each tool to show it works. Each tool can get its own key (`antseed gateway key create --label "<tool>"`), so its usage shows up separately in the log.
-
-Models: a bare id (`deepseek-v4-flash`) lets the gateway pick the provider and fail over. `<peerId>@<model>` pins one provider; use it only when the user asks to pin. Until the user funds, use the free model from Step 4.
-
-**Make it last.** An `export` ends with the shell you ran it in, and a tool the user opens tomorrow has no key. Save the variables a tool needs in the user's shell profile (`~/.zshrc`, `~/.bashrc`), and read the key from its file so the secret is not copied:
-
-```bash
-export ANTSEED_API_KEY="$(cat ~/.antseed/first-key.secret)"
-```
-
-The gateway the installer starts on a computer ends when the computer restarts. Offer once to keep it on: with the user's yes, stop it and install the background service, which starts at login:
+**Keep it on.** The gateway the installer starts on a computer ends when the computer restarts. Before you set up the tools, offer once to keep it on: with the user's yes, stop it and install the background service, which starts at login:
 
 ```bash
 kill "$(cat ~/.antseed/gateway.pid)" && sleep 5 && antseed gateway service install
 ```
 
-If that fails, run the installer again to bring the gateway back, and say the user has to do the same after a restart.
+If that fails, bring the gateway back yourself and say that it has to be started again after a restart:
+
+```bash
+nohup antseed gateway start >> ~/.antseed/gateway.log 2>&1 < /dev/null & echo $! > ~/.antseed/gateway.pid
+```
+
+Set up only what the user picks, then send one prompt through each tool to show it works. Each tool can get its own key (`antseed gateway key create --label "<tool>"`), so its usage shows up separately in the log.
+
+Models: a bare id (`deepseek-v4-flash`) lets the gateway pick the provider and fail over. `<peerId>@<model>` pins one provider; use it only when the user asks to pin. Until the user funds, use the free model from Step 4.
+
+**Make it last.** An `export` ends with the shell you ran it in, and a tool the user opens tomorrow has no key. Save the variables a tool needs in the profile of the user's shell (`~/.zshrc` or `~/.bashrc`, see `echo $SHELL`), and read the key from its file so the secret is not copied:
+
+```bash
+export ANTSEED_API_KEY="$(cat ~/.antseed/first-key.secret)"
+```
 
 ### Any OpenAI-compatible tool or SDK (Cursor, Python, JS)
 
@@ -290,7 +296,11 @@ claude
 Don't put these in the user's shell profile unless they want every Claude Code session on Antseed. To keep their usual `claude` as it is, save a second command there instead. The two extra variables keep background tasks and subagents on the same model:
 
 ```bash
-alias claude-antseed='ANTHROPIC_BASE_URL=http://localhost:8379 ANTHROPIC_AUTH_TOKEN="$(cat ~/.antseed/first-key.secret)" ANTHROPIC_MODEL=<free model> ANTHROPIC_DEFAULT_HAIKU_MODEL=<free model> CLAUDE_CODE_SUBAGENT_MODEL=<free model> claude'
+claude-antseed() {
+  ANTHROPIC_BASE_URL=http://localhost:8379 ANTHROPIC_AUTH_TOKEN="$(cat ~/.antseed/first-key.secret)" \
+  ANTHROPIC_MODEL=<free model> ANTHROPIC_DEFAULT_HAIKU_MODEL=<free model> CLAUDE_CODE_SUBAGENT_MODEL=<free model> \
+  claude "$@"
+}
 ```
 
 ### Codex
@@ -301,7 +311,7 @@ Use a preset as the model: `@preset/<slug>` is a model with default parameters a
 antseed gateway preset create --slug coder --name Coder --model <free model>
 ```
 
-Then add a provider to `~/.codex/config.toml`:
+Then add a provider to `~/.codex/config.toml` (run `mkdir -p ~/.codex` first):
 
 ```toml
 [model_providers.antseed]
@@ -318,7 +328,7 @@ model = "@preset/coder"
 model_provider = "antseed"
 ```
 
-Only if the user wants Antseed for every Codex session, put those two lines at the top of `~/.codex/config.toml` instead. Codex stops with ``Missing environment variable: `ANTSEED_API_KEY` `` when the key is not in its environment (see "Make it last").
+Only if the user wants Antseed for every Codex session, put those two lines at the top of `~/.codex/config.toml` instead. Codex and Claude Code both warn that they don't know the model; that is expected. Codex stops with ``Missing environment variable: `ANTSEED_API_KEY` `` when the key is not in its environment (see "Make it last").
 
 The `antseed claude | codex | opencode` wrappers target the local buyer proxy and send a placeholder key. Against the gateway, configure the tools directly as above.
 
@@ -411,7 +421,7 @@ The wrappers `antseed claude | codex | opencode` work against it unchanged. Full
 
 - [ ] `antseed --version` prints a version, and `curl -s $BASE/console/api/auth/config` answers
 - [ ] A free model answered in chat, and `antseed gateway logs --limit 1` shows it with cost $0
-- [ ] The user has the base URL, the key and a model, and saw what the network offers
+- [ ] The user has the base URL, the key and a model (on a phone, the commands to type instead), and saw what the network offers
 - [ ] Each tool the user picked answers a prompt through the gateway
 - [ ] If the user funded: the balance shows, the routing preference is set, and a paid model answers
 
@@ -428,7 +438,7 @@ The wrappers `antseed claude | codex | opencode` work against it unchanged. Full
 - **No "Sign in with a passkey" button / passkey refused**: the console is open on an IP, plain HTTP or a different hostname than the passkey's. Open it at `http://localhost:8379` or its HTTPS domain, or sign in with a wallet.
 - **"This link is not valid"**: the setup link was used, expired or replaced. Run `antseed gateway console-link` again.
 - **"Identity at … is encrypted"**: run CLI commands on the server as `sudo antseed …`.
-- **Connection refused on 8379**: the gateway isn't running (it stops when the computer restarts, unless it was installed as a service), or runs on another `--port`. Run the installer again, or `antseed gateway service install`.
+- **Connection refused on 8379**: the gateway isn't running (it stops when the computer restarts, unless it was installed as a service), or runs on another `--port`. Start it with `antseed gateway start` in the background, or for good with `antseed gateway service install`.
 - **`Could not locate the bindings file`**: npm 12 skipped the CLI's native modules. Reinstall with the `npm install` line in Step 1.
 - **Slow first request**: the first request discovers and connects to a provider (5–10s); later ones reuse the connection.
 
