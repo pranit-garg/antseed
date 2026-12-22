@@ -75,7 +75,7 @@ If the user says they already have a gateway on a server with a domain, skip the
 - A `localhost` address opens only on the computer. Say "on your computer" beside every one you give.
 - Don't print the API key for a tool you set up yourself: say it is saved in `~/.antseed/first-key.secret` on the computer.
 - When you connect the agent they are talking to you through, keep its current model as the default and add Antseed beside it, as a separate profile or command. If the gateway stops, they can still reach you. Say that a new chat is needed to use it.
-- For funds, offer USDC on Base first and give the address as plain text (`antseed buyer deposit --no-watch`): it works from the phone. For a card, say "Tell me when you're at your computer and I'll make you a link", and make the link only then, because it works once and for an hour.
+- For funds, offer USDC on Base first and give the address as plain text (`antseed buyer balance --json | jq -r .address`; `antseed buyer deposit` draws a QR code, which a chat can't show): it works from the phone. For a card, say "Tell me when you're at your computer and I'll make you a link", and make the link only then, because it works once and for an hour.
 - The gateway works while the computer is awake, and a closed laptop lid usually ends that. Say it once, in Step 6. For a gateway that is always on, offer https://antseed.com/docs/gateway/migrate.
 
 ## Step 1: Install and start the gateway
@@ -94,9 +94,11 @@ The installer prints a console setup link. **Do not show it to the user yet and 
 Manual alternative (any machine with Node.js):
 
 ```bash
-npm install -g @antseed/cli
+npm install -g @antseed/cli@latest --allow-scripts=@antseed/node,better-sqlite3,node-datachannel
 antseed gateway start          # also starts the buyer; run it in the background and keep it running
 ```
+
+If the installer stops with `Could not locate the bindings file`, npm 12 skipped the CLI's database and networking modules. Run the `npm install` line above, which allows them, then run the installer again.
 
 Installs take 1–3 minutes; use a long timeout. Right after start the buyer is still discovering sellers: a model it has not found yet answers `503` with `Retry-After`. Wait a few seconds and retry.
 
@@ -109,7 +111,7 @@ antseed buyer balance --json
 # {"address": "0x…", "walletUSDC": "0.00", "depositsAvailable": "0.00", "depositsReserved": "0.00"}
 ```
 
-- **`depositsAvailable` and `walletUSDC` are both zero** (a new user): turn on **free sellers first**, so automatic routing tries a free seller before a paid one:
+- **`depositsAvailable` and `walletUSDC` are both zero, or the command can't fetch the balance twice in a row** (a new user): turn on **free sellers first**, so automatic routing tries a free seller before a paid one:
 
   ```bash
   antseed gateway settings set-buyer --prefer-free on
@@ -141,7 +143,16 @@ jq -r '[.data[] | select(.type == "text" and any(.peers[]; .inputUsdPerMillion =
        | (map(select(.capabilities.tool_use == true)) + .) | .[0].id // empty' /tmp/antseed-models.json
 ```
 
-If nothing comes back, the buyer may still be discovering sellers: wait 30 seconds and run it again. If `/v1/models` is still empty after two minutes, the network is blocked, not slow: the firewall, VPN or hosted session you run in stops UDP or outgoing TCP. Say that, stop, and don't mention funds: they would not help. In a hosted session, send the Step 0 handoff. If there are models but no free one, say so in one line and go to Step 5 and Step 7.
+If nothing comes back, wait 30 seconds and run both commands again, for up to two minutes. A model is listed only once the buyer has found a seller for it and read that seller's trust score, so the list fills in stages. If `/v1/models` is still empty after that, see what is missing:
+
+```bash
+curl -s http://localhost:8377/_antseed/status | jq .peerCount
+```
+
+- **`0`**: the network is blocked, not slow. The firewall, VPN or hosted session you run in stops UDP or outgoing TCP. Say that, stop, and don't mention funds: they would not help. In a hosted session, send the Step 0 handoff.
+- **Above `0`**: sellers answer, but their trust scores can't be read yet, which comes from the Base network. Say so, wait another minute and try again.
+
+If there are models but no free one after two minutes, say so in one line and go to Step 5 and Step 7.
 
 Ask it something that shows it off in one short answer, in the user's language: a two-line summary of what the user is working on (look at the current folder), or a short poem about their project. Stream nothing; keep the reply small:
 
@@ -158,6 +169,8 @@ Then read the request from the gateway's log:
 antseed gateway logs --key <keyId> --limit 1
 # time  tag  status  key  model  seller  latency  in/out tokens  cost
 ```
+
+A `-` in the cost column means nothing was charged.
 
 Show the user, in a few lines: the answer, the model, the seller (the shortened peer id from the log), the response time and **cost: $0.00**. One sentence: "That ran on a seller in the Antseed network, through your own gateway, for free."
 
@@ -235,6 +248,20 @@ Set up only what the user picks, then send one prompt through each tool to show 
 
 Models: a bare id (`deepseek-v4-flash`) lets the gateway pick the provider and fail over. `<peerId>@<model>` pins one provider; use it only when the user asks to pin. Until the user funds, use the free model from Step 4.
 
+**Make it last.** An `export` ends with the shell you ran it in, and a tool the user opens tomorrow has no key. Save the variables a tool needs in the user's shell profile (`~/.zshrc`, `~/.bashrc`), and read the key from its file so the secret is not copied:
+
+```bash
+export ANTSEED_API_KEY="$(cat ~/.antseed/first-key.secret)"
+```
+
+The gateway the installer starts on a computer ends when the computer restarts. Offer once to keep it on: with the user's yes, stop it and install the background service, which starts at login:
+
+```bash
+kill "$(cat ~/.antseed/gateway.pid)" && sleep 5 && antseed gateway service install
+```
+
+If that fails, run the installer again to bring the gateway back, and say the user has to do the same after a restart.
+
 ### Any OpenAI-compatible tool or SDK (Cursor, Python, JS)
 
 ```bash
@@ -260,6 +287,12 @@ export ANTHROPIC_MODEL=deepseek-v4-flash
 claude
 ```
 
+Don't put these in the user's shell profile unless they want every Claude Code session on Antseed. To keep their usual `claude` as it is, save a second command there instead. The two extra variables keep background tasks and subagents on the same model:
+
+```bash
+alias claude-antseed='ANTHROPIC_BASE_URL=http://localhost:8379 ANTHROPIC_AUTH_TOKEN="$(cat ~/.antseed/first-key.secret)" ANTHROPIC_MODEL=<free model> ANTHROPIC_DEFAULT_HAIKU_MODEL=<free model> CLAUDE_CODE_SUBAGENT_MODEL=<free model> claude'
+```
+
 ### Codex
 
 Use a preset as the model: `@preset/<slug>` is a model with default parameters and a routing policy, so changing models later is one command and no config edit:
@@ -271,15 +304,21 @@ antseed gateway preset create --slug coder --name Coder --model <free model>
 Then add a provider to `~/.codex/config.toml`:
 
 ```toml
-model = "@preset/coder"
-model_provider = "antseed"
-
 [model_providers.antseed]
 name = "Antseed gateway"
 base_url = "http://localhost:8379/v1"
 env_key = "ANTSEED_API_KEY"
 wire_api = "responses"
 ```
+
+Put the model in its own profile, `~/.codex/antseed.config.toml`, so the user's default stays as it is and `codex --profile antseed` uses Antseed:
+
+```toml
+model = "@preset/coder"
+model_provider = "antseed"
+```
+
+Only if the user wants Antseed for every Codex session, put those two lines at the top of `~/.codex/config.toml` instead. Codex stops with ``Missing environment variable: `ANTSEED_API_KEY` `` when the key is not in its environment (see "Make it last").
 
 The `antseed claude | codex | opencode` wrappers target the local buyer proxy and send a placeholder key. Against the gateway, configure the tools directly as above.
 
@@ -347,7 +386,7 @@ If the user wanted videos, now is the time: the `antseed-videos` skill quotes ev
 For a single local tool with no keys, budgets or console, run just the buyer:
 
 ```bash
-npm install -g @antseed/cli
+npm install -g @antseed/cli@latest --allow-scripts=@antseed/node,better-sqlite3,node-datachannel
 antseed buyer start             # OpenAI/Anthropic API at http://localhost:8377, no API key
 antseed buyer deposit           # paid models only: funding address + QR for USDC on Base
 antseed claude --model deepseek-v4-flash
@@ -389,7 +428,8 @@ The wrappers `antseed claude | codex | opencode` work against it unchanged. Full
 - **No "Sign in with a passkey" button / passkey refused**: the console is open on an IP, plain HTTP or a different hostname than the passkey's. Open it at `http://localhost:8379` or its HTTPS domain, or sign in with a wallet.
 - **"This link is not valid"**: the setup link was used, expired or replaced. Run `antseed gateway console-link` again.
 - **"Identity at … is encrypted"**: run CLI commands on the server as `sudo antseed …`.
-- **Connection refused on 8379**: the gateway isn't running, or runs on another `--port`.
+- **Connection refused on 8379**: the gateway isn't running (it stops when the computer restarts, unless it was installed as a service), or runs on another `--port`. Run the installer again, or `antseed gateway service install`.
+- **`Could not locate the bindings file`**: npm 12 skipped the CLI's native modules. Reinstall with the `npm install` line in Step 1.
 - **Slow first request**: the first request discovers and connects to a provider (5–10s); later ones reuse the connection.
 
 More: https://antseed.com/docs/gateway/troubleshooting.

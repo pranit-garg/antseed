@@ -8,11 +8,11 @@ This project uses selective package publishing. Each release entry lists the pub
 
 ### Changed
 
-- Skill: the setup skill (`join-buyer`, also at `antseed.com/skill.md`) first checks where the agent runs. In a hosted cloud sandbox, or in a chat app that cannot run commands, it no longer starts an install that cannot reach the network's sellers: it says that the gateway runs on the user's computer and how to carry on there, from the phone or at the computer. When the user steers their computer's agent from a phone, it says which links open only on the computer, offers the way to add funds that works from a phone first, and keeps that agent's own model as its default. An empty model list after two minutes is reported as a blocked network instead of leading to funding.
+- Skill: the setup skill (`join-buyer`, also at `antseed.com/skill.md`) first checks where the agent runs. In a hosted cloud sandbox, or in a chat app that cannot run commands, it no longer starts an install that cannot reach the network's sellers: it says that the gateway runs on the user's computer and how to carry on there, from the phone or at the computer. When the user steers their computer's agent from a phone, it says which links open only on the computer, offers the way to add funds that works from a phone first, and keeps that agent's own model as its default. An empty model list after two minutes is reported as a blocked network, or as trust scores that can't be read yet, instead of leading to funding. Codex and Claude Code get Antseed beside the user's own setup (`codex --profile antseed`, `claude-antseed`) and keep their key in a new terminal, and the skill offers to keep the gateway on after a restart.
 
 ### Fixed
 
-- Skill: the setup skill's command for showing what the network offers no longer stops with a `jq` error, and it counts free models instead of always showing none.
+- Skill: the setup skill's command for showing what the network offers no longer stops with a `jq` error, and it counts free models instead of always showing none. Its `npm install` commands work with npm 12.
 
 ## 2026-12-22 — CLI 0.1.286, Node 0.2.208, Desktop 0.2.117
 
