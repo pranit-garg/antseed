@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {afterEach, test} from 'node:test';
 import {writeClipboard} from './clipboard.ts';
 
-type Area = {value: string; select(): void; remove(): void};
+type Area = {value: string; setAttribute(): void; select(): void; remove(): void};
 const g = globalThis as unknown as {navigator?: unknown; document?: unknown};
 const saved = {navigator: g.navigator, document: g.document};
 afterEach(() => {
@@ -16,7 +16,7 @@ function page(legacy: 'missing' | 'throws' | boolean) {
   Object.defineProperty(globalThis, 'navigator', {value: {clipboard: {writeText: async () => { throw new Error('denied'); }}}, configurable: true, writable: true});
   g.document = {
     createElement: (): Area => {
-      const area: Area = {value: '', select() {}, remove() { areas.splice(areas.indexOf(area), 1); }};
+      const area: Area = {value: '', setAttribute() {}, select() {}, remove() { areas.splice(areas.indexOf(area), 1); }};
       return area;
     },
     body: {append: (a: Area) => { areas.push(a); }},

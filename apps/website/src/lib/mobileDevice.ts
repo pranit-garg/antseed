@@ -26,7 +26,7 @@ export type DeviceSignals = {
  * touchscreen (no Mac has one: an iPad in desktop mode, recognised by its touch points even with a trackpad or mouse as its primary
  * pointer), or a Windows UA from a touch-only Linux system (a phone in "Desktop site" mode).
  * `touch-only`: touch-only hardware is the only sign, as for a phone in "Desktop site" mode that reports a desktop Linux UA (Samsung
- * Internet), but also for a touch-only Linux computer, so the page keeps a way to the computer's setup there.
+ * Internet), but also for a touch-only Linux computer.
  * `computer`: anything else, a touch-only Windows device included, since it can run Antseed Desktop.
  */
 export type DeviceKind = 'mobile' | 'touch-only' | 'computer';
@@ -50,12 +50,6 @@ export function classifyDevice({uaMobile, userAgent, touchOnly, touchPoints, pla
  * "Desktop site" mode can lay out wider than 760px. Each module that reads it names it literally, `html[data-mobile-device]`.
  */
 export const MOBILE_DEVICE_ATTR = 'data-mobile-device';
-/** Set on <html> beside MOBILE_DEVICE_ATTR when touch-only hardware is the only sign (classifyDevice): CSS keeps a way to the
- *  computer's setup then, `html[data-touch-only]`. */
-export const TOUCH_ONLY_ATTR = 'data-touch-only';
-/** Set on <html> once the device has been checked (Root.tsx), so CSS can tell a computer, `html[data-device-checked]:not([data-mobile-device])`,
- *  from a first paint that doesn't know yet. */
-export const DEVICE_CHECKED_ATTR = 'data-device-checked';
 
 /** This browser's DeviceKind; `computer` on the server. */
 export function deviceKind(): DeviceKind {
