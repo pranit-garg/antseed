@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Layout</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono&family=Geist:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+@font-face{font-family:'Geist Pixel';src:url(a/geist-pixel.woff2) format('woff2');font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fcfcfc,#0f1312);--ink:light-dark(#0a1a12,#eceee9);--soft:light-dark(#56656f,#a5aea8);--panel:light-dark(#fff,#181d1b);--line:light-dark(#dfe3dc,#343b37);--green:light-dark(#4f7a24,#98c463);--tint:light-dark(#eef4e4,#1d2a17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Instrument Sans',system-ui,sans-serif;overflow-x:clip;padding-bottom:40px}
+main{max-width:1280px;margin:auto;padding:36px max(16px,3vw)}
+h1{font:400 clamp(34px,6vw,52px)/1.05 'Geist Pixel','Geist',sans-serif;letter-spacing:-.05em;margin:0 0 12px}
+h2{font-size:26px;line-height:1.15;font-weight:600;margin:0}
+p{margin:0;max-width:68ch}a{color:var(--green);font-weight:500}
+.lead{font-size:17px}
+article{border-top:1px solid var(--line);padding:36px 0 32px}
+.head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:8px}
+.rec{background:var(--green);color:var(--bg);border-radius:99px;padding:3px 12px;font-size:14px;font-weight:600}
+.sw{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+button,textarea{font:inherit;color:inherit}
+.sw button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;font-size:15px;font-weight:500}
+.sw button[aria-pressed=true]{border-color:var(--green);background:var(--tint)}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.strip{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x proximity;padding:18px 0 14px;align-items:flex-start}
+figure{margin:0;flex:none;scroll-snap-align:start}
+figcaption{font-size:14px;color:var(--soft);margin-bottom:8px}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px 28px;margin:14px 0 0}
+dt{font-weight:600;font-size:15px}dd{margin:2px 0 0;font-size:15.5px}
+.opts{display:grid;gap:10px;margin-top:18px}
+.opt{display:flex;gap:14px;align-items:flex-start;text-align:left;width:100%;min-height:56px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);cursor:pointer}
+.opt[aria-checked=true]{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green);background:var(--tint)}
+.opt b{display:block;font-weight:600}.opt i{font-style:normal;flex:none;width:28px;height:28px;border-radius:8px;border:1px solid var(--line);display:grid;place-items:center;font-weight:600}
+.opt[aria-checked=true] i{background:var(--green);color:var(--bg);border-color:var(--green)}
+.opt span span{display:block;font-size:15px;color:var(--soft)}
+textarea{width:100%;min-height:84px;margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:16px}
+.send{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:20px}
+.send button{min-height:48px;padding:0 22px;border-radius:12px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
+.send .go{background:light-dark(#4f7a24,#4f7a24);border-color:transparent;color:#fafafa}.send button:disabled{opacity:.5;cursor:default}
+#note{font-size:15px;margin-top:12px}#words{font-weight:600}
+
+/* the mock-ups: antseed.com's first screen, laid out by container width as the site lays it out by screen width */
+.f{container-type:inline-size;overflow:hidden;border-radius:26px;box-shadow:0 0 0 1px var(--line),0 14px 34px rgba(10,26,18,.12);--cmd:#0a1a12;--foot:rgba(10,26,18,.66);background:#fff;color:#0a1a12;color-scheme:light}
+.f.night{--cmd:#eceee9;--foot:rgba(236,238,233,.7);background:#0f1312;color:#eceee9;color-scheme:dark}
+.phone{width:390px;zoom:.74}.tab{width:820px;zoom:.62}.desk{width:1280px;zoom:.52}
+@media(max-width:600px){.phone{zoom:.8}.tab{zoom:.5}.desk{zoom:.42}}
+.nav{height:69px;display:flex;align-items:center;justify-content:space-between;padding:0 22px}
+.night .nav img{filter:invert(1)}.nav em{font:500 14px 'Geist',sans-serif;font-style:normal;display:none;gap:26px}.nav svg{width:22px;stroke:currentColor;stroke-width:1.5;fill:none}
+.hero{height:650px;margin:0 8px 8px;background:url(a/meadow-day-phone.webp) 50%/cover;display:flex;flex-direction:column;align-items:center;padding:44px 12px 0}
+.night .hero{background-image:url(a/meadow-night-phone.webp)}
+.pill{background:#fff;border-radius:12px;font:400 12px/16px 'Geist',sans-serif;padding:4px 12px;color:#090b0c;text-align:center}
+.night .pill{background:rgba(24,29,27,.78);color:#eceee9}
+.ttl{font:400 46px/50px 'Geist Pixel','Geist',sans-serif;letter-spacing:-.08em;text-align:center;color:#1c1c1c;opacity:.86;margin:14px 0 26px}.ttl span{color:#595959;display:block}
+.night .ttl{color:#eceee9}.night .ttl span{color:#9ba49e}
+.pan{width:100%;max-width:420px;border-radius:12px;padding:12px;font:400 13px/20px 'Instrument Sans',sans-serif;color:var(--cmd);background:rgba(255,253,219,.5);backdrop-filter:blur(7px);box-shadow:inset 0 0 0 .5px #c3c3c3,inset 0 0 0 1px rgba(255,255,255,.75)}
+.night .pan{background:rgba(14,33,23,.72);box-shadow:inset 0 0 0 .5px rgba(150,200,145,.42)}
+.lb{font-weight:500;padding:6px 4px 12px}
+.pr{font:400 13px/20px 'Geist Mono',monospace;background:rgba(10,26,18,.1);border-radius:8px;padding:12px 14px;overflow-wrap:anywhere}
+.night .pr{background:rgba(190,228,170,.1)}
+.pan button{all:unset;box-sizing:border-box;cursor:pointer}
+.pan button:focus-visible{outline:2px solid #789f00;outline-offset:2px}
+.pan .big{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;margin-top:10px;border-radius:8px;background:#4f7a24;color:#fafafa;font:500 15px/1 'Instrument Sans',sans-serif;box-shadow:inset 0 -2px 1px #3b5e17}
+.pan .big.ok{background:#e6f2d3;color:#2f5210;box-shadow:inset 0 0 0 1px #8db45a}
+.night .pan .big.ok{background:#24391a;color:#cfeaa9;box-shadow:inset 0 0 0 1px #6d9440}
+.pan svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ft{color:var(--foot);padding:12px 4px 2px;text-align:center}.ft b,.ln{font-weight:500;color:var(--cmd)}
+.pan .ln{white-space:nowrap}
+.rowline{display:none;align-items:center;gap:12px;height:48px;border-radius:8px;background:rgba(10,26,18,.1);padding:0 6px 0 16px;font:400 13px 'Geist Mono',monospace}
+.night .rowline{background:rgba(190,228,170,.1)}.rowline>span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pan .sm{display:flex;gap:6px;align-items:center;height:36px;padding:0 12px;border-radius:6px;background:rgba(255,255,255,.6);font:500 13px 'Instrument Sans',sans-serif}
+.night .pan .sm{background:rgba(190,228,170,.14)}.pan .sm.ok{background:#e6f2d3;color:#2f5210}.night .pan .sm.ok{background:#24391a;color:#cfeaa9}
+.done{display:flex;gap:12px;align-items:center;padding:8px 4px 14px}.done .c{width:38px;height:38px;border-radius:50%;background:#4f7a24;color:#fff;display:grid;place-items:center;flex:none}.done .c svg{width:20px;height:20px}
+.done strong{display:block;font:600 17px/22px 'Instrument Sans',sans-serif}
+.way{display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(10,26,18,.08);border-radius:8px;padding:11px 14px;margin-top:8px;min-height:58px}
+.night .way{background:rgba(190,228,170,.1)}.way strong{display:block;font-weight:500;font-size:14px}.way span span{color:var(--foot)}
+.pan .way button{padding:0 14px;height:40px;display:flex;align-items:center;border-radius:6px;background:#4f7a24;color:#fafafa;font-weight:500;white-space:nowrap}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.pan .chips button{height:62px;border-radius:8px;background:rgba(255,255,255,.6);display:grid;place-items:center;align-content:center;gap:4px;font:500 12.5px/16px 'Instrument Sans',sans-serif;text-align:center}
+.night .pan .chips button{background:rgba(190,228,170,.1)}.pan .chips button[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px #4f7a24;background:#fff}
+.night .pan .chips button[aria-pressed=true]{background:rgba(190,228,170,.22);box-shadow:inset 0 0 0 1.5px #98c463}
+.chips img,.chips svg{width:20px;height:20px}.night .chips .mono{filter:invert(1)}
+.hand{margin-top:10px;padding:0 4px;text-align:center;color:var(--foot)}.hand input{width:100%;height:40px;margin-top:8px;border:1px solid #9aa892;border-radius:8px;background:light-dark(#fff,#0f1312);color:inherit;font:13px 'Geist Mono',monospace;padding:0 10px}
+@container(min-width:700px){.hero{background-image:url(a/meadow-day.webp);height:690px;padding-top:80px}.night .hero{background-image:url(a/meadow-night.webp)}.ttl{font-size:70px;line-height:74px}.nav{padding:0 34px}
+.pan{max-width:600px}.wide{display:block}.rowline{display:flex}.narrow{display:none!important}.ft{text-align:left}.chips{grid-template-columns:repeat(6,1fr)}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}}
+@container(max-width:699px){.wideonly{display:none!important}}
+@container(min-width:1080px){.ttl{font-size:90px;line-height:93px}.nav em{display:flex}.nav .bur{display:none}}
+@media(prefers-reduced-motion:no-preference){.done .c,.ok svg{animation:pop .28s ease-out}@keyframes pop{from{transform:scale(.6)}}}
+
+.on .onm{display:inline}
+.steps{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x proximity;padding:18px 0 16px;align-items:flex-start}
+.steps figure{width:289px}.steps .phone,.pair .phone{width:390px}
+.steps figcaption,.pair figcaption{color:var(--ink);font-size:15.5px;margin:14px 0 0;min-height:0}
+.steps figcaption b,.pair figcaption b{display:block;font-size:17px;margin-bottom:2px}
+.src{display:block;font-size:14px;color:var(--soft);margin-top:6px}
+.num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--green);color:var(--bg);font-weight:600;font-size:15px;margin-bottom:10px}
+.app{height:727px;display:flex;flex-direction:column;background:#f6f7f4;color:#141a16;font:400 15px/21px 'Instrument Sans',sans-serif}
+.night .app{background:#151a18;color:#eceee9}
+.bar{height:64px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:16px;border-bottom:1px solid rgba(120,130,122,.25);flex:none}
+.chat{flex:1;padding:16px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.me{align-self:flex-end;max-width:84%;background:#dfe6d7;border-radius:18px 18px 4px 18px;padding:10px 14px;overflow-wrap:anywhere}
+.night .me{background:#2a3a24}
+.ag{max-width:96%}.ag b{font-weight:600}
+.ans{border:1px solid rgba(120,130,122,.35);border-radius:14px;padding:12px 14px;background:#fff}.night .ans{background:#1d2421}
+.ans dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:10px 0 0;padding-top:10px;border-top:1px solid rgba(120,130,122,.25);font-size:14px}
+.ans dt{font-weight:400;opacity:.72;font-size:14px}.ans dd{margin:0;text-align:right;font-weight:500;font-size:14px}
+.in{margin:0 14px 18px;border:1px solid rgba(120,130,122,.4);border-radius:22px;padding:12px 16px;flex:none;background:#fff}.night .in{background:#1d2421}
+.dev{display:flex;align-items:center;gap:12px;border:1px solid rgba(120,130,122,.35);border-radius:14px;padding:13px 14px;background:#fff}.night .dev{background:#1d2421}
+.dev i{width:10px;height:10px;border-radius:50%;background:#5d9b2a;flex:none}.dev.off i{background:#a4aaa4}.dev.off{opacity:.62}
+.dev.sel{box-shadow:inset 0 0 0 1.5px #4f7a24}.night .dev.sel{box-shadow:inset 0 0 0 1.5px #98c463}
+.dev span{flex:1}.dev small{display:block;font-size:13.5px;opacity:.75}
+.cap{font-weight:600;font-size:14px;opacity:.8;margin:6px 0 0}
+.codeb{font:400 13px/20px 'Geist Mono',monospace;background:rgba(10,26,18,.08);border-radius:8px;padding:10px 12px;overflow-wrap:anywhere}.night .codeb{background:rgba(190,228,170,.1)}
+.pair{display:flex;gap:28px;flex-wrap:wrap;padding:18px 0 6px}.pair figure{width:289px}.pair .app{height:600px}
+.rows{display:grid;gap:0;margin-top:16px}
+.r{display:grid;grid-template-columns:minmax(200px,1.1fr) 190px 2fr;gap:6px 24px;padding:14px 0;border-top:1px solid var(--line);font-size:15.5px}
+.r b{font-weight:600}.r .y{font-weight:600;color:var(--green)}.r .n{font-weight:600;color:light-dark(#9a3412,#f0a27a)}.r .m{font-weight:600;color:light-dark(#8a5a00,#e3b65b)}
+@media(max-width:760px){.r{grid-template-columns:1fr}}
+.steps::after{content:'';flex:none;width:1px}
+@media(max-width:600px){.steps figure,.pair figure{width:312px}}
+</style>
+</head>
+<body><main>
+<h1>xxxx x xxxxx xxx xx x xxxxx xxxx xxxxxx</h1>
+<p class="lead">xxx xxxxxxx xxx'x xxx xx x xxxxx. xx xxx xxx xx xxxx xxxxxxxx xxxxx xxx xx xxxxxxxxxx xxxx xxx xxxxx. xx xxx xxxxx xxxxx xxx xxxx xxx xxxx xxx xxx xxxx xxxxx xx xxxxxxx, xxx xxx xxxx xxxxx xx xxxxx xx.</p>
+<div class="sw"><button id="night" aria-pressed="false">xxxx xx xxxxx</button><button id="reset">xxxxx xxx xxxxx xxxxxx</button></div>
+
+<article><h2>xxx xxxxxxx</h2>
+<p style="margin-top:8px">xxxxxxx x xxx x xxx xxxxx. xxx xxx xxxx xxxxxx xx xxx xxxx. xxxxxxx x xx x xxxx xxxx xxx xxxxxxx xxxx xx xxxxx xxx xxxxx xxx, xxxx xxxxxxx xxxx.</p>
+<div class="steps" id="steps"></div></article>
+
+<article><h2>xxxx xxxx xxxxx xx xx xxx xxxxx xxxxx</h2>
+<p style="margin-top:8px">xxxxx xxxx xxxxx xxxxx xx xxx xxxxx, xx xxxx xxxx xxxxxx. x xxxx xxxxx'x xxxxx xxx x xxx xxxxxxx xx xxxx xxxxxx, xx xxxxx, xxxx xxxxxxx xxxxxxxxx. xxxxx'x xxxxx xxxxx xx xxxxxxx xxx xxxx xxxx xxx xxxxx xx xxxxxx xxxxxx. xxx xxx xxx xxxxxx xxxxx xx xx xxxxx.</p>
+<div class="pair" id="pair"></div></article>
+
+<article><h2>xxxxx xxx xxxxx xxx xx xxx xx</h2>
+<div class="rows">
+<div class="r"><b>xxxx xxxxxxxx, xxxxxxx xxxx xxx xxxxx</b><span class="y">xxxxx</span><span>xxxxxx xxxx xxxxxx xxxxxxx xxx xxxxx xx xxx xxxxx xxxx xxx xxxxxxxx xx xxx xxxxxxxx. xx xxx xx xx xxxxx. (<a href="https://code.claude.com/docs/en/remote-control">xxxxxx xxxx</a>, <a href="https://learn.chatgpt.com/docs/remote-connections">xxxxx xxxx</a>)</span></div>
+<div class="r"><b>xxxxxx xxxx xx xxx xxxxx</b><span class="n">xxxxx'x xxxx</span><span>x xxxxxxxxx xxx xxx xx x xxxx xxxxx xxxxxxx xx xx xxxxxxx. xxx xxxxxxx.xxx xxxxxx xx xxxxxxx xxxxx xx xxxxxxx, xxx xxxx xxx xxxxxxx xxxx xxx. xxx xxxxxxx xxxxx xxx xx xxxx xxxxxxxxx xxx xxxxxx xxxxxxxxxxx xx xxxxx xxxx. xxxxx xxxxxx xxx xxxx xxxxx <a href="https://github.com/anthropics/claude-code/issues/98062">xxxx xx xxxx xxxxxxx xxxxxx</a>. xxx xxxxxxx xxxx xxxxxx xxxx xxxx.</span></div>
+<div class="r"><b>xxxxx xx xxx xxxxx</b><span class="n">xxxxx'x xxxx, xxxx xxx xxxx</span><span>xxxxxxxx xx <a href="https://learn.chatgpt.com/docs/cloud/internet-access">xxx xx xxxxxxx</a> xxxxx xxx xxxxx xxxxx, xxx xxxx xx xxxxxxx xxxx xxxxxxx x <a href="https://learn.chatgpt.com/docs/environments/cloud-environment">xxx xxxxx</a>. x xxxxx'x xxx xx xxxxx.</span></div>
+<div class="r"><b>xxx xxxxxx xxxxxx xx xxxxxxx xxxx</b><span class="n">xxxxx'x xxxx</span><span>xx xxx'x xxx xxxxxxxx. xxxx xxx xxx xxxxx xx xxxx xx xxx xxxxx xxx xxxx xx xxxx xx xxx xxxxxxxx.</span></div>
+<div class="r"><b>x xxxxxx xxx xxx, xxxx x xxxxxx</b><span class="y">xxxxx xxxx xxx xxxxxxxx xxx</span><span>xxxx xx xxx xxx xx xxx xxxxxxx xxxx x xxxxx xxxxx xxx xxxxxxxx xx xxx. xxx xxxxxxx xxx xxx xxx <a href="https://antseed.com/docs/gateway/chat">xxxx xxxx</a> xx xxxx xx xxx xxxxx, xxx xxxxx xxxxxx xxx xxx xxx xxxxxxx xxxx xxxx xxxxxx xx xxxxxxx. xxxxx xxxxx xxxxxx xx x xxxxxxxx.</span></div>
+<div class="r"><b>xxx xxxxx'x xxx xxxxxxx</b><span class="m">xxx xxxxx, xxxxx xxxxxxxx</span><span>xxx xxxx xxxxxxx xxx x xxxxxxx xxxxxxx xx xxx xxxxx xxxx xxxxx xxxxxxx xxxxx xx xxxx xxxxxxxxx. xx xxxxx x xxxxx xxxxx xxxxxx xxxx xxxxxxx xxxx. xxxx xxxxx xxxx x xxxx xxxxxx xx xxx xxxx xxxxxx, xxxxxx xxx xxxxx.</span></div>
+</div></article>
+
+<article><h2>xxxx xxxxxxx xxxxxx xx xx xxx xxxx xxxxx</h2>
+<p style="margin-top:8px">xxxxx xxxxxx xxxxxxx xxx. xxxx xxx xxxxx xx xxx xxxxx xxxxxx.</p>
+<div class="rows">
+<div class="r" style="grid-template-columns:minmax(200px,1fr) 2.6fr"><b>"xxxx xxx xxxxxxx xxxxxx" xxxxx</b><span>xxx xxxxxxx xxxxxx xxxx xxxx xxxxx xxxx xx xxxxx xxxxx xxxx, xxx xxx xxxxx xx xxxx xxxxxx xxxxx xxxxxx xxxx xxxx.</span></div>
+<div class="r" style="grid-template-columns:minmax(200px,1fr) 2.6fr"><b>xx xxxxxxx xxxxx xx "xxx xxxxx"</b><span>xxxx xx xxxxxxxx xxx xx xxxxx, xxx xxxxx xxxxx xx xx xxxxxxx. xxx xx xxxx xxx xxxxxxx xx xxxxxxx xxx xxxxx.</span></div>
+</div></article>
+
+<article><h2>x. xxxxx xxxxx xxxx xxxxxx xx xxxx?</h2><div class="opts" role="radiogroup" aria-label="Which phone flow should we ship?" data-q="flow"></div></article>
+<article><h2>x. xxxxxx xxx xxxxx xxxxx xxxxx xx xxxx?</h2><div class="opts" role="radiogroup" aria-label="Should the skill check where it runs?" data-q="skill"></div></article>
+<article><h2>x. xxxx xxxxx xxxx xxx xxxxxx xxxx xx xxxxxxxx xxxxxx?</h2><div class="opts" role="radiogroup" aria-label="What comes next?" data-q="next"></div></article>
+<article><h2>xxxxxxxx xx xxxxxx?</h2><label for="msg" style="font-size:15px;color:var(--soft)">xxxxxxxx. xxxxxxx, xxxxx, xxxxxxxx.</label><textarea id="msg"></textarea>
+<div class="send"><button class="go" id="go" disabled>xxxxxx xx xxxxx</button><button id="undo" hidden>xxxx xx xxxx</button></div>
+<p id="note" role="status"></p>
+<p style="font-size:15px;color:var(--soft);margin-top:12px">xxxxxxx xxxxxxx xxxxx xxx xxxxxx. xxxxxxxxxx xxx xxxxxx xxxxxx xxx xxx xxxxxxxx xxxx xxx. xx xxxxxxxx xxxxxx xxx xxxxxx xxxxxxx. xxxx xxxxx xx xxxxx, xx xxx'x xxxxxx: <span id="words"></span></p>
+</article>
+</main>
+<script>
+{
+const PROMPT='Set up Antseed for me: https://antseed.com/skill.md';
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const copyI='<svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/></svg>';
+const okI='<svg viewBox="0 0 16 16"><path d="M3.2 8.4l3.1 3.1 6.4-6.9"/></svg>';
+const before=`<div class="lb">Copy to your agent</div><div class="pr">${PROMPT}</div><button data-copy class="big">${copyI}Copy the prompt</button><div class="ft">Paste it into Claude Code, Codex or any agent on your computer. It starts you on free models. <b>Read the skill →</b></div>`;
+const after=`<div class="done"><span class="c">${okI}</span><span><strong>Copied to clipboard</strong>Antseed runs on your computer. Paste it there.</span></div><div class="way" style="margin-top:0"><span><strong>From this device</strong><span>In Claude Code or Codex, pick your computer, not the cloud.</span></span></div><div class="way"><span><strong>At your computer</strong><span>Send yourself the prompt.</span></span><button data-send>Send →</button></div><div class="ft"><button data-again class="ln">Copy again</button> &nbsp;·&nbsp; <b>Read the skill →</b></div>`;
+const site=pan=>`<div class="nav"><img src="a/logo.svg" width="92" height="27" alt="Antseed"><svg class="bur" viewBox="0 0 22 22"><path d="M3 6h16M3 11h16M3 16h16"/></svg></div><div class="hero"><div class="pill">We've raised $5.7M, backed by 1confirmation and Spark Capital</div><div class="ttl">The open <span>intelligence network</span></div><div class="pan">${pan}</div></div>`;
+const app=(t,b,i='Reply')=>`<div class="app"><div class="bar">${t}</div><div class="chat">${b}</div>${i?`<div class="in">${i}</div>`:''}</div>`;
+const me=`<div class="me">${PROMPT}</div>`;
+const L=[
+['Tap to copy','Same line as on desktop, over a full-width button. One tap, no choice first.','<a href="https://mobbin.com/screens/df1951fe-180d-433a-a384-d048afd49e95">AWS Agent Toolkit</a> and <a href="https://agentcash.dev/onboard">AgentCash</a>',site(before)],
+['See it is copied, and where it goes','The panel turns into a clear confirmation with two ways on. Send opens the phone\'s share sheet.','<a href="https://mobbin.com/screens/bd065337-f07c-4f31-a8db-76967e5be744">ChatGPT Remote</a> ("I\'m signed in on desktop" or "Email me a link") and <a href="https://mobbin.com/screens/fe6bf494-2630-4661-87b2-8a7bcd1ec2ce">Dropbox</a> ("Are you near your computer?")',site(after)],
+['Pick the computer and paste','In Claude it is the Code tab, then the computer under Devices. In ChatGPT it is Codex, then the connected computer. Linking the two is a one-time step at the computer.','<a href="https://mobbin.com/flows/82eae97c-470d-4406-b218-06b24f6355de">ChatGPT\'s Remote flow</a> and <a href="https://mobbin.com/screens/9d1cc61e-08e2-4d94-85ae-af89dd22c329">Cursor</a> (cloud or your machine)',app('Your agent app',`<div class="cap">Where should this run?</div><div class="dev sel"><i></i><span><b>My laptop</b><small>Awake and connected</small></span>${okI.replace('<svg','<svg width="18" height="18" style="stroke:currentColor;fill:none;stroke-width:1.8"')}</div><div class="dev off"><i></i><span><b>Cloud</b><small>Can't reach the Antseed network</small></span></div>`,PROMPT)],
+['Get a free answer in the chat','The agent installs the gateway on the computer and shows a real answer with its cost. No account and no wallet. This is the moment that should feel like magic.','the setup skill, steps 1 to 5',app('My laptop',`${me}<div class="ag">Your gateway is running on this computer. Here is a first answer from a free model:</div><div class="ans">Your project is a recipe site with a shopping list that updates itself. The search page is half done.<dl><dt>Model</dt><dd>deepseek-v4-flash</dd><dt>Time</dt><dd>2.1 s</dd><dt>Cost</dt><dd>$0.00</dd></dl></div><div class="ag">What do you want to use it for? Claude Code, Codex, an always-on agent or your own app?</div>`)],
+['Add funds later, for every model','Only after it works. The card page opens on the computer. The skill now says so, because a localhost link is dead on a phone.','the setup skill, step 7',app('My laptop',`<div class="ag"><b>Claude Code now runs through your gateway.</b> Your laptop has to be awake for it to answer.</div><div class="ag">To use all models, add funds:</div><div class="ans"><b>By card</b><br>Open this link on your laptop. It works once, for an hour.</div><div class="ans"><b>With USDC on Base</b><br>Send it from this phone to your workspace address.</div><div class="ag">No rush. Free models keep working.</div>`)]];
+$('#steps').innerHTML=L.map(([t,d,s,h],i)=>`<figure><span class="num">${i+1}</span><div class="f phone" data-i="${i}">${h}</div><figcaption><b>${t}</b>${d}<span class="src">From ${s}</span></figcaption></figure>`).join('');
+$('#pair').innerHTML=[
+['With the new check','It stops in the first seconds and says how to finish. Two test agents, one in the cloud and one in a plain chat, both gave the handoff.',app('Cloud',`${me}<div class="ag">Antseed runs on your computer, and I can't reach it from here. Send this line to your computer and paste it into Claude Code, Codex or any agent there:</div><div class="codeb">${PROMPT}</div><div class="ag">Already use your computer from this phone in Claude Code or Codex? Pick the computer there instead of the cloud and paste the same line. It has to be awake.</div>`)]
+].map(([t,d,h])=>`<figure><div class="f phone">${h}</div><figcaption><b>${t}</b>${d}</figcaption></figure>`).join('');
+async function copy(t){try{await navigator.clipboard.writeText(t);return true}catch{const a=Object.assign(document.createElement('textarea'),{value:t});a.style.cssText='position:fixed;top:0;opacity:0';document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok}}
+const one=$('[data-i="0"]');
+one.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if('copy' in b.dataset){const ok=await copy(PROMPT);$('.pan',one).innerHTML=ok?after:before.replace('Read the skill →</b></div>','Read the skill →</b></div><div class="hand">Your browser blocked copying. Copy this line by hand.<input readonly aria-label="Prompt to copy" value="'+PROMPT+'"></div>')}else if('again' in b.dataset)$('.pan',one).innerHTML=before});
+$('#reset').onclick=()=>{$('.pan',one).innerHTML=before};
+$('#night').onclick=e=>{const n=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',n);$$('.f').forEach(f=>f.classList.toggle('night',n))};
+
+const Q={flow:[['A','xxxx, xxxx xx xxxx xxxxxxxx (xxxxxxxxxxx)','xxx xxxxxxx xxxxx. xxx xxxxxxxxxx xx xxxxx xxxxxx, xxx xxxxxx xxxxx xxxxx xx xxxx.'],['B','xxxx xx xxxx xxxxxxxx xxxxx','xxx xxxx xxxxxx xxxxx xxx xxxxx xxxxx xxx xxxxxxx xxxxx xxxxxx. xxxxxxx xxx xxxxxx xxx xx xxxxxx, xxx xxxxxx xxx xxxxxx xxx xxxxxxx xxxxx xxxx xxxxx xxxxx.'],['C','xxxx xxx xxxxxxxx xxxxx xx xxxxxx','xx xxxxxx xxxx xxxxx. xxxxxx xxxx xx xxx xxx xxxxxxx xxx xxxx.']],
+skill:[['A','xxx, xxxx xxx xxx xxxxx (xxxxxxxxxxx)','xxxxx xxxxxx xxx x xxxxx xxxx xxxx xx xxxxxxx, xx xxxxxxx xxx xxxxx. xx xxxxxxx xxx xxxxxx xxxxx, xx xxxxxx xxxxxxx xx xx xxx xxx xx.'],['B','xxxx xxx xxx xxxxx','xxxxxxx xxxx xxxxxx. x xxxxx xxxx xxx xxxxxx xx xxx xxxxx xxxxx xxxxx xxxxxxx xx xxxxxxx xxxx xxx\'t work.'],['C','Website only for now','Nothing changes in the skill.']],
+xxxx:[['A','Prototype a free answer in the phone browser (recommended)','Works with no computer and no install. Needs Antseed to run a relay, with limits per visitor. Shahaf would confirm that a relay can run and that free providers accept browser visitors.'],['B','Make the always-on server easy','A guided setup so Antseed works with the computer off. Fits heavier users, who need a server and a domain.'],['C','Nothing yet','Ship this and watch how many phone visitors copy and send.']]};
+let st={flow:'',skill:'',next:'',note:'',submitted:false},db=null,T=0;
+for(const q in Q)$(`[data-q=${q}]`).innerHTML=Q[q].map(([l,t,d])=>`<button class="opt" role="radio" data-k="${q}" data-l="${l}"><i>${l}</i><span><b>${t}</b><span>${d}</span></span></button>`).join('');
+const words=()=>`1${st.flow||'?'}, 2${st.skill||'?'}, 3${st.next||'?'}${st.note.trim()?', and: '+st.note.trim():''}`;
+const show=()=>{$$('.opt').forEach(b=>b.setAttribute('aria-checked',st[b.dataset.k]===b.dataset.l));$('#go').disabled=!(st.flow&&st.skill&&st.next)||st.submitted;$('#go').textContent=st.submitted?'Submitted':'Submit my picks';$('#undo').hidden=!st.submitted;$('#words').textContent=words()};
+const save=()=>db?db.doc('picks/current').set({...st,at:new Date().toISOString()}).then(()=>true).catch(()=>false):Promise.resolve(false);
+$$('.opt').forEach(b=>b.onclick=()=>{st[b.dataset.k]=st[b.dataset.k]===b.dataset.l?'':b.dataset.l;st.submitted=false;$('#note').textContent='';show();save()});
+$('#msg').oninput=e=>{st.note=e.target.value;st.submitted=false;show();clearTimeout(T);T=setTimeout(save,600)};
+let room=null;self.claude?.use?.('room').then(async r=>{const c=await r?.canSendToClaudeSession?.().catch(()=>'off');if(c==='available')room=r});
+$('#go').onclick=()=>{st.submitted=true;const choice='My picks on the Antseed phone journey page: '+words();
+ const sent=room?room.sendToClaudeSession({choice},{deliver:'userActivation' in MessageEvent.prototype?'send':'stage'}).then(()=>true,()=>false):Promise.resolve(false);
+ show();Promise.all([sent,save()]).then(([a,b])=>{$('#note').textContent=a?'Check the channel.':b?'Saved here. Tell Claude "submitted" and it picks up from this page.':'This did not save. Paste the words below to Claude instead.'})};
+$('#undo').onclick=()=>{st.submitted=false;show();save().then(ok=>$('#note').textContent=ok?'Taken back. Your picks are still here to change.':'')};
+show();
+self.claude?.use?.('db').then(async d=>{db=d;if(!d)return;try{const s=await d.doc('picks/current').get();if(s.exists&&!st.flow&&!st.skill&&!st.next&&!st.note){st={...st,...s.data()};$('#msg').value=st.note||'';show()}else if(st.flow||st.skill||st.next||st.note)save()}catch{}});
+}
+</script>
+</body></html>
