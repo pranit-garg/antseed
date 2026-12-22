@@ -8,7 +8,7 @@ This project uses selective package publishing. Each release entry lists the pub
 
 ### Changed
 
-- Website: on a phone, the homepage hero now copies the setup prompt for a coding agent, as it does on a computer, instead of leading to the Telegram guide. Once it is copied, on any screen, the block says "Copied to clipboard" and where to paste it. Any coding agent will do, and on a phone it says to pick the one that works on the visitor's computer or server, where the gateway runs. The phone menu's main button leads to the same block. The Telegram guide (`/get-started`) stays behind the Antseed Desktop download buttons on a phone.
+- Website: on a phone, the homepage hero now copies the setup prompt for a coding agent, as it does on a computer, instead of leading to the Telegram guide. Once it is copied, on any screen, the block says "Copied to clipboard" and to paste it to an agent. The skill works out where to set Antseed up. The phone menu's main button leads to the same block. The Telegram guide (`/get-started`) stays behind the Antseed Desktop download buttons on a phone.
 
 ## 2026-12-22 — CLI 0.1.286, Node 0.2.208, Desktop 0.2.117
 
