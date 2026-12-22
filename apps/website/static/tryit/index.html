@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Try Antseed's phone onboarding</title>
-<meta name="claude:search" content="A clickable prototype of the Antseed onboarding on a phone in four screens. Copy the setup prompt on antseed.com, see that it's copied, paste it to a coding agent, and the skill sets Antseed up. Also called the mobile copy-the-skill flow.">
+<meta name="claude:search" content="A clickable prototype of the Antseed onboarding on a phone in five steps. Copy the setup prompt on antseed.com, see that it's copied, paste it to a coding agent, the skill sets Antseed up, then a summary of what changes on the homepage and in the skill. Also called the mobile copy-the-skill flow.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono&family=Geist:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
 <style>
@@ -62,8 +62,15 @@ h1{font:400 clamp(34px,4.2vw,52px)/1.03 'Geist Pixel','Geist',sans-serif;letter-
 .pr{font:400 13.5px/21px 'Geist Mono',monospace;background:var(--chip);border-radius:8px;padding:12px 14px;overflow-wrap:anywhere}
 .scr .big{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:50px;margin-top:10px;border-radius:9px;background:#4a7322;color:#fff;font:500 16px/1 'Instrument Sans',sans-serif}
 .ft{color:var(--foot);padding:12px 4px 2px;text-align:center}.ft a,.ft button{font-weight:500;color:var(--cmd);text-decoration:none;min-height:32px}
-.done{display:flex;gap:12px;align-items:center;padding:4px 4px 12px}.done em{width:40px;height:40px;border-radius:50%;background:#4a7322;color:#fff;display:grid;place-items:center;flex:none}
-.done b{display:block;font:600 18px/23px 'Instrument Sans',sans-serif}
+.done{display:flex;gap:14px;align-items:center;min-height:52px;padding:0 4px;margin-bottom:12px;font:400 24px/26px 'Geist Pixel','Geist',sans-serif;font-variation-settings:'ELSH' 40;letter-spacing:-1px}.done span span{display:block;color:var(--foot)}
+.scr .dots{width:48px;height:48px;stroke:none;fill:var(--cmd)}.dots circle{opacity:.16}.dots .lit{fill:light-dark(#4f7a24,#98c463);opacity:1}
+.scr .big.again{background:light-dark(rgba(255,255,255,.6),rgba(190,228,170,.14));color:var(--cmd)}
+
+/* the summary */
+.sum{width:min(640px,calc(100% - 32px));max-height:calc(100% - 40px);overflow-y:auto;background:var(--panel);border-radius:20px;padding:clamp(22px,3vw,36px);box-shadow:0 30px 60px rgba(10,26,18,.28)}
+.sum h3{font:400 28px/30px 'Geist Pixel','Geist',sans-serif;font-variation-settings:'ELSH' 40;letter-spacing:-1px;margin:0 0 8px}.sum h3:not(:first-child){margin-top:34px}
+.sum dl{margin:0}.sum dl div{display:grid;grid-template-columns:150px 1fr;gap:2px 20px;padding:11px 0;background:radial-gradient(circle,var(--line) 1px,#0000 1.3px) 0 0/8px 3px repeat-x}
+.sum dt{font-weight:600}.sum dd{margin:0}.sum small{display:block;font-size:14.5px;line-height:20px;color:var(--soft);margin-top:2px}
 
 
 
@@ -85,7 +92,7 @@ h1{font:400 clamp(34px,4.2vw,52px)/1.03 'Geist Pixel','Geist',sans-serif;letter-
 .work .ok i{background:#4a7322;border-color:#4a7322;color:#fff}.work .ok svg{width:12px;height:12px;stroke-width:2.4}
 .work .ok{color:inherit}.work div{color:var(--foot)}
 .hot{position:relative}.hot::after{content:'';position:absolute;inset:-5px;border:3px solid #e2572b;border-radius:16px;pointer-events:none}
-@media(prefers-reduced-motion:no-preference){.hot::after{animation:p 1.5s ease-in-out infinite}@keyframes p{50%{opacity:.25}}.work .now i{border-top-color:#4a7322;animation:r .8s linear infinite}@keyframes r{to{transform:rotate(1turn)}}}
+@media(prefers-reduced-motion:no-preference){.dots .lit{animation:l .16s ease-out backwards}@keyframes l{from{opacity:0}}.hot::after{animation:p 1.5s ease-in-out infinite}@keyframes p{50%{opacity:.25}}.work .now i{border-top-color:#4a7322;animation:r .8s linear infinite}@keyframes r{to{transform:rotate(1turn)}}}
 
 .where{border-top:1px solid var(--line);padding:clamp(32px,5vw,64px) clamp(16px,4vw,56px)}
 .where h2{font:400 clamp(28px,3.4vw,40px)/1.08 'Geist Pixel','Geist',sans-serif;letter-spacing:-.05em;margin:0 0 10px}.where>p{max-width:62ch;color:var(--soft)}
@@ -93,7 +100,7 @@ h1{font:400 clamp(34px,4.2vw,52px)/1.03 'Geist Pixel','Geist',sans-serif;letter-
 @media(max-width:860px){
 .where{padding-bottom:110px}.where dl div{grid-template-columns:1fr}
 main{display:flex;flex-direction:column;padding-bottom:76px}.stage{order:1}.side{order:2}
-.stage{position:relative;height:auto;padding:22px 0}
+.stage{position:relative;height:auto;padding:22px 0}.sum{max-height:none}.sum dl div{grid-template-columns:1fr}
 .side{max-width:none;padding:22px 16px}
 .top{padding:22px 16px 18px}.side h1,.side .lead{display:none}
 .ctl{position:fixed;left:0;right:0;bottom:0;padding:10px 16px;background:var(--bg);border-top:1px solid var(--line);z-index:5}.ctl .b{flex:1}
@@ -107,7 +114,7 @@ main{display:flex;flex-direction:column;padding-bottom:76px}.stage{order:1}.side
 <div class="top"><h1>Copy the prompt. The skill does the rest.</h1></div>
 <div class="side">
 <h1>Copy the prompt. The skill does the rest.</h1>
-<p class="lead">How someone starts with Antseed on a phone. Tap through it, or press Play.</p>
+<p class="lead">How someone starts with Antseed on a phone, once this goes live. Tap through it, or press Play.</p>
 <div class="ctl"><button class="b" id="back">Back</button><button class="b" id="play">Play it</button><button class="b main" id="next">Next</button></div>
 <div class="say" aria-live="polite"><h2 id="t"></h2><p id="d"></p></div>
 <ol class="steps" id="steps"></ol>
@@ -128,35 +135,48 @@ main{display:flex;flex-direction:column;padding-bottom:76px}.stage{order:1}.side
 const P='Set up Antseed for me: https://antseed.com/skill.md',$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const ic=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const I={copy:ic('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'),ok:ic('<path d="M5 12.5l4.5 4.5L19 7"/>'),bur:ic('<path d="M3 6h18M3 12h18M3 18h18"/>')};
-const site=(ok,no)=>`<div class="nav"><img src="a/logo.svg" width="92" height="27" alt="Antseed"><span class="bur">${I.bur}</span></div><div class="hero"><div class="pill">We've raised $5.7M, backed by 1confirmation and Spark Capital</div><div class="ttl">The open <span>intelligence network</span></div><div class="pan">${ok?`<div class="done"><em>${I.ok}</em><span><b>Copied to clipboard</b>Now paste it to your agent.</span></div>`:'<div class="lb">Copy to your agent</div>'}<div class="pr">${P}</div><button class="big ${ok?'':'hot'}" data-copy>${I.copy}${ok?'Copy again':'Copy the prompt'}</button>${no?'<div class="ft">Your browser blocked copying. Copy the line by hand.</div>':''}<div class="ft">Paste it into Claude Code, Codex or any coding agent. <a href="https://antseed.com/skill.md">Read the skill →</a></div></div></div><div class="url"><span>antseed.com</span></div>`;
+const dots=`<svg class="dots" viewBox="0 0 56 56" aria-hidden="true">${[...Array(49)].map((_,i)=>`<circle cx="${i%7*8+4}" cy="${(i/7|0)*8+4}" r="2"/>`).join('')}${[3,4,5,4,3,2,1].map((y,x)=>`<circle class="lit" style="animation-delay:${x*40}ms" cx="${x*8+4}" cy="${y*8+4}" r="3.6"/>`).join('')}</svg>`;
+const site=(ok,no)=>`<div class="nav"><img src="a/logo.svg" width="92" height="27" alt="Antseed"><span class="bur">${I.bur}</span></div><div class="hero"><div class="pill">We've raised $5.7M, backed by 1confirmation and Spark Capital</div><div class="ttl">The open <span>intelligence network</span></div><div class="pan">${ok?`<div class="done">${dots}<span>Copied to clipboard. <span>Now paste it to your agent.</span></span></div>`:'<div class="lb">Copy to your agent</div>'}<div class="pr">${P}</div><button class="big ${ok?'again':'hot'}" data-copy>${I.copy}${ok?'Copy again':'Copy the prompt'}</button>${no?'<div class="ft">Your browser blocked copying. Copy the line by hand.</div>':''}<div class="ft">${ok?'It works in Claude Code, Codex or any coding agent.':'Paste it into Claude Code, Codex or any coding agent. <a href="https://antseed.com/skill.md">Read the skill →</a>'}</div></div></div><div class="url"><span>antseed.com</span></div>`;
 const chat=(b,box)=>`<div class="bar">Your agent</div><div class="chat">${b}</div><div class="box"><div class="in">${box||'<span>Reply</span>'}</div></div>`;
 const WORK=['Read the skill','Check where I\'m running','Set up Antseed','Get a first answer'];
 let pasted=false,finished=false,blocked=false,timer=0,play=0;
-const K=['home','copied','paste','setup'];
+const rows=a=>`<dl>${a.map(([t,d,b])=>`<div><dt>${t}</dt><dd>${d}${b?`<small>Before: ${b}</small>`:''}</dd></div>`).join('')}</dl>`;
+const SUM=`<div class="sum" tabindex="0" role="region" aria-label="Summary of the changes"><h3>The homepage</h3>${rows([
+['Start','Phones get the same prompt to copy as desktop.','a Get Antseed Desktop button and a Telegram guide.'],
+['Copied','It says it\'s copied and to paste it to an agent. Nothing to choose.'],
+['Menu','Its button leads to the same prompt.']])}<h3>The skill</h3>${rows([
+['Where it runs','It checks this first, then picks the setup.','it went straight to installing.'],
+['In the cloud','It connects to a gateway the person already runs. Without one, it says to use a computer or server.'],
+['On a phone','It says which links open only on the computer.'],
+['Codex and Claude Code','It adds Antseed beside their setup, and it keeps working in a new terminal.','it became the default in Codex, and a new terminal lost the key.'],
+['No models found','It says why, and what to do.','it moved on to adding funds.'],
+['Install','Two commands that failed now work.']])}</div>`;
+const K=['home','copied','paste','setup','changes'];
 const V={
 home:['Copy the prompt','They tap once','It\'s the same prompt as on desktop. The button here really copies it.',()=>site(0,blocked)],
 copied:['See that it\'s copied','It says it\'s copied','That\'s all the website does. There\'s nothing to choose.',()=>site(1)],
 paste:['Paste it to an agent','They paste it to their agent','Claude Code, Codex, Cursor or any other coding agent.',()=>chat('',pasted?`<span class="full">${P}</span><button class="hot" data-go="setup">Send</button>`:'<span>Ask your agent</span><button class="hot" data-paste>Paste</button>')],
-setup:['The skill does the rest','The skill does the rest','It checks where the agent is running and picks the setup. This is sped up. On a computer it takes a few minutes.',()=>chat(`<div class="me">${P}</div><div class="card work">${WORK.map(w=>`<div class="${finished?'ok':''}"><i>${finished?I.ok:''}</i>${w}</div>`).join('')}</div>${finished?'<div><b>Antseed is ready.</b> Here is a first answer:</div><div class="card">Your project is a recipe site with a shopping list that updates itself. The search page is half done.</div><div>What do you want to use it for?</div>':''}`)]};
+setup:['The skill does the rest','The skill does the rest','It checks where the agent is running and picks the setup. This is sped up. On a computer it takes a few minutes.',()=>chat(`<div class="me">${P}</div><div class="card work">${WORK.map(w=>`<div class="${finished?'ok':''}"><i>${finished?I.ok:''}</i>${w}</div>`).join('')}</div>${finished?'<div><b>Antseed is ready.</b> Here is a first answer:</div><div class="card">Your project is a recipe site with a shopping list that updates itself. The search page is half done.</div><div>What do you want to use it for?</div>':''}`)],
+changes:['What changes','What changes','On the homepage and in the skill. Both are waiting for review, so none of this is live yet.']};
 $('#steps').innerHTML=K.map((k,i)=>`<li><button data-go="${k}"><i></i>${V[k][0]}</button></li>`).join('');
 const cur=()=>{const h=location.hash.slice(1);return K.includes(h)?h:'home'};
 let shown='';
 const fit=()=>{const s=$('#stage'),wide=innerWidth>860;s.style.setProperty('--z',Math.max(.5,Math.min(1.05,(s.clientWidth-32)/414,wide?(innerHeight-40)/850:1)).toFixed(3))};
 const draw=()=>{clearTimeout(timer);const k=cur(),v=V[k],n=K.indexOf(k);
- $('#stage').innerHTML=`<div class="phone"><div class="scr"><div class="sb"><span>9:41</span><i></i></div>${v[3]()}</div></div>`;
+ $('#stage').innerHTML=!v[3]?SUM:`<div class="phone"><div class="scr"><div class="sb"><span>9:41</span><i></i></div>${v[3]()}</div></div>`;
  if(shown!==k||!$('#t').textContent){$('#t').textContent=v[1];$('#d').textContent=v[2]}
  $$('#steps button').forEach((b,i)=>{b.className=i<n?'was':'';i===n?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current')});
- $('#next').textContent=n===3?'Start again':'Next';$('#back').disabled=!n;$('#next').classList.toggle('hot',k==='copied');$('#play').textContent=play?'Pause':'Play it';
+ $('#next').textContent=n===K.length-1?'Start again':'Next';$('#back').disabled=!n;$('#next').classList.toggle('hot',k==='copied');$('#play').textContent=play?'Pause':'Play it';
  shown=k;fit();if(k==='setup'&&!finished)work(0)};
 const work=i=>{const r=$$('.work div');r.forEach((x,j)=>{x.className=j<i?'ok':j===i?'now':'';x.firstElementChild.innerHTML=j<i?I.ok:''});timer=setTimeout(()=>{if(cur()!=='setup')return;if(i<r.length)return work(i+1);finished=true;if(play)stop();draw()},i<r.length?950:300)};
 const to=k=>{pasted=finished=false;if(k!=='home')blocked=false;if(k===cur())draw();else location.hash=k};
 addEventListener('hashchange',()=>{if(cur()!=='setup')finished=false;draw()});addEventListener('resize',fit);
 const stop=()=>{clearTimeout(play);play=0};
-const step=()=>{const k=cur();if(k==='paste'&&!pasted){pasted=true;draw()}else to(K[(K.indexOf(k)+1)%4])};
-const tick=()=>{if(cur()==='setup')return;play=setTimeout(()=>{step();tick()},cur()==='paste'?1500:2600)};
+const step=()=>{const k=cur();if(k==='paste'&&!pasted){pasted=true;draw()}else to(K[(K.indexOf(k)+1)%K.length])};
+const tick=()=>{if(K.indexOf(cur())>2)return;play=setTimeout(()=>{step();tick()},cur()==='paste'?1500:2600)};
 async function copy(t){try{await navigator.clipboard.writeText(t);return true}catch{const a=Object.assign(document.createElement('textarea'),{value:t});a.style.cssText='position:fixed;top:0;opacity:0';document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok}}
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const x=b.dataset;
- if(b.id==='play'){if(play)stop();else{if(cur()==='setup')to('home');play=1;setTimeout(tick,60)}draw();return}
+ if(b.id==='play'){if(play)stop();else{if(K.indexOf(cur())>2)to('home');play=1;setTimeout(tick,60)}draw();return}
  stop();
  if(b.id==='next')step();
  else if(b.id==='back')to(K[K.indexOf(cur())-1]);
