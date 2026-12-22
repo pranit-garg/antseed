@@ -1,7 +1,7 @@
 import type {CSSProperties, JSX, Ref} from 'react';
 import clsx from 'clsx';
 import {Button} from '@site/src/components/Button';
-import {GET_STARTED} from '@site/src/lib/getStarted';
+import {AGENT_START} from '@site/src/lib/agentStart';
 import NavLink from './NavLink';
 import {GATEWAY} from '@site/src/lib/gateway';
 import {MENU_TAIL, NETWORK, PROVIDERS, PROVIDERS_PAGE} from './links';
@@ -22,7 +22,7 @@ type Props = {
 /**
  * The sheet under the nav where the bar's links don't fit: the links at one size, Providers' two pages under it, and two buttons at
  * its foot at 760px and under (where the bar has no button) and on a phone or tablet at any width (html[data-mobile-device]): the
- * /get-started flow, a phone's way to Antseed Desktop, and the Gateway.
+ * homepage's prompt for the visitor's coding agent, and the Gateway.
  */
 export default function PhoneMenu({phase, sheetRef, onNavigate}: Props): JSX.Element {
   return (
@@ -51,7 +51,7 @@ export function PhoneMenuLinks({onNavigate, className}: {onNavigate: () => void;
         <NavLink key={item.href} item={item} arrow {...row(2 + PROVIDERS.length + i)} />
       ))}
       <div className={styles.actions}>
-        <Button href={GET_STARTED.href} size="large" onClick={onNavigate}>{GET_STARTED.label}</Button>
+        <Button href={AGENT_START.href} size="large" onClick={onNavigate}>{AGENT_START.label}</Button>
         <Button href={GATEWAY.href} variant="ghost" size="large" onClick={onNavigate}>{GATEWAY.label}</Button>
       </div>
     </div>
