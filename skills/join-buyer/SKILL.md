@@ -47,6 +47,34 @@ Use these values; ask the user only for what you cannot infer:
 
 Below, `$BASE` is `http://localhost:8379` locally or `https://<domain>` on a server, without `/v1`. On a server installed with an encrypted wallet passphrase, run CLI commands as `sudo antseed …`.
 
+## Step 0: Check that this is the right machine
+
+The gateway has to stay on. Its buyer finds sellers over UDP and calls them over direct TCP. So it runs on the user's own computer or on a server. What decides is where your commands run, not where the user is typing. Check before you install anything:
+
+```bash
+echo "cloud=${CLAUDE_CODE_REMOTE:-no}"; uname -s
+```
+
+- **Your commands run on the user's computer or their server**: go on to Step 1. This holds when they write to you from a phone (Claude Code Remote Control, or Codex connected to a computer): everything works, and the first free answer reaches them on the phone. Read "When the user is on a phone" below.
+- **Your commands run in a hosted cloud session**: `cloud=true` above (Claude Code sets it in the cloud and never on a computer), Codex cloud, or another temporary container that a service started for this chat. Stop here. These sessions let out only web requests through a proxy, so the buyer finds no sellers, and they pause when the chat goes quiet. Don't install, and don't change the session's network settings. Send the handoff.
+- **You can't run commands** (a chat app): don't describe anything as set up, and don't walk the user through terminal commands. Send the handoff.
+
+The handoff, in the user's language, with nothing else around it:
+
+> Antseed runs on your computer, and I can't reach it from here. Send this line to your computer and paste it into Claude Code, Codex or any agent there:
+>
+> `Set up Antseed for me: https://antseed.com/skill.md`
+>
+> Already use your computer from this phone in Claude Code or Codex? Pick the computer there instead of the cloud and paste the same line. It has to be awake.
+
+If the user says they already have a gateway on a server with a domain, skip the install: ask for its base URL and an API key, and go to Step 6. From a hosted cloud session this works once the user allows that domain in the session's network settings.
+
+### When the user is on a phone
+
+- A `localhost` address opens only on the computer. Say so beside the console link and the base URL: "Open this on your computer."
+- Show a picture in the chat if you can, or give its path. `open` shows it on the computer's own screen.
+- The gateway works while the computer is awake. Say it once, at the handoff in Step 6. For a gateway that is always on, offer https://antseed.com/docs/gateway/migrate.
+
 ## Step 1: Install and start the gateway
 
 Install without opening a browser: the console comes later, when the user funds.
@@ -110,7 +138,7 @@ jq -r '[.data[] | select(.type == "text" and any(.peers[]; .inputUsdPerMillion =
        | (map(select(.capabilities.tool_use == true)) + .) | .[0].id // empty' /tmp/antseed-models.json
 ```
 
-If nothing comes back, the buyer may still be discovering sellers: wait 30 seconds and run it again. If there is still no free model, say so in one line and go to Step 5 and Step 7.
+If nothing comes back, the buyer may still be discovering sellers: wait 30 seconds and run it again. If `/v1/models` is still empty after two minutes, the network is blocked, not slow: the firewall, VPN or hosted session you run in stops UDP or outgoing TCP. Say that, stop, and don't mention funds: they would not help. If there are models but no free one, say so in one line and go to Step 5 and Step 7.
 
 Ask it something that shows it off in one short answer, in the user's language: a two-line summary of what the user is working on (look at the current folder), or a short poem about their project. Stream nothing; keep the reply small:
 
@@ -154,13 +182,13 @@ Count the live catalog and show it as a short list. Never quote numbers from mem
 ```bash
 jq '{
   providers: ([.data[].peers[].peerId] | unique | length),
-  types: (group_by(.type) | map({
+  types: (.data | group_by(.type) | map({
     type: .[0].type,
     models: length,
     providers: ([.[].peers[].peerId] | unique | length),
-    free_models: (map(select(any(.peers[];
-      (.type == "text" and .inputUsdPerMillion == 0 and .outputUsdPerMillion == 0)
-      or (.type == "image" and .maxImageUsdPerImage == 0)))) | length),
+    free_models: (map(select(.type as $type | any(.peers[];
+      ($type == "text" and .inputUsdPerMillion == 0 and .outputUsdPerMillion == 0)
+      or ($type == "image" and .maxImageUsdPerImage == 0)))) | length),
     examples: (map(.id) | .[0:4])
   }))
 }' /tmp/antseed-models.json
@@ -281,7 +309,7 @@ antseed gateway console-link
 
 Give the user the link with the two ways to pay:
 
-1. They open the link and click **Create a passkey** (or **Sign in with a wallet**). Whoever claims the console owns the workspace wallets, so **never open the link or register a passkey yourself**.
+1. They open the link (a `localhost` link only on the computer the gateway runs on) and click **Create a passkey** (or **Sign in with a wallet**). Whoever claims the console owns the workspace wallets, so **never open the link or register a passkey yourself**.
 2. In **Wallet & Funding**, **Add funds**:
    - **Card**: a Crossmint checkout in the console, $1–$200 per payment (not available in every region), or
    - **USDC on Base**: sent to the workspace's address shown with a QR code, from an exchange withdrawal or another wallet. The first deposit into a wallet must be at least $1.

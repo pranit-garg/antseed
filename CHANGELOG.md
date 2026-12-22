@@ -6,6 +6,14 @@ This project uses selective package publishing. Each release entry lists the pub
 
 ## Unreleased
 
+### Changed
+
+- Skill: the setup skill (`join-buyer`, also at `antseed.com/skill.md`) first checks where the agent runs. In a hosted cloud sandbox, or in a chat app that cannot run commands, it no longer starts an install that cannot reach the network's sellers: it says that the gateway runs on the user's computer and how to carry on there, from the phone or at the computer. When the user steers their computer's agent from a phone, it says which links open only on the computer. An empty model list after two minutes is reported as a blocked network instead of leading to funding.
+
+### Fixed
+
+- Skill: the setup skill's command for showing what the network offers no longer stops with a `jq` error, and it counts free models instead of always showing none.
+
 ## 2026-12-22 — CLI 0.1.286, Node 0.2.208, Desktop 0.2.117
 
 ### Packages
