@@ -2,7 +2,7 @@
    over the meadow by day, the gateway terminal's smoked green at night. */
 .install { --cmd: #0a1a12; --foot: rgba(10, 26, 18, .72); --focus: #789f00;
   --tint: rgba(10, 26, 18, .1); --over: #456b1f;
-  position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 16px; scroll-margin-top: 20px; width: 600px; max-width: 100%; padding: 12px; border-radius: 12px;
+  position: relative; isolation: isolate; margin-top: 16px; scroll-margin-top: 20px; width: 600px; max-width: 100%; padding: 12px; border-radius: 12px;
   box-shadow: inset 0 0 0 .5px #c3c3c3, inset 0 0 0 1px rgba(255, 255, 255, .75);
   background: rgba(255, 253, 219, .33); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); }
 /* a second stroke, added over the first, lighter toward the left edge */
@@ -16,20 +16,16 @@
   backdrop-filter: blur(10px) saturate(1.3); -webkit-backdrop-filter: blur(10px) saturate(1.3); }
 .install :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-/* before and after the copy, stacked in one cell, so the block keeps its height */
-.face { grid-area: 1 / 1; }
-.face[inert] { visibility: hidden; }
-
-/* the line over the prompt, and what takes its place once it is copied */
-.label { display: flex; align-items: center; height: 36px; margin: 0; padding: 0 4px; font: 500 13px/1 var(--site-font-ui); color: var(--cmd); }
-.done { display: flex; align-items: center; gap: 10px; min-height: 36px; margin: 0; padding: 0 4px; font: 400 13px/20px var(--site-font-ui); color: var(--foot); }
-.install .done:focus-visible, .install:focus { outline: none; }
-.done b { font-weight: 600; font-size: 14px; color: var(--cmd); }
+/* the line over the prompt, which says so once it is copied */
+.label { display: flex; align-items: center; gap: 10px; min-height: 36px; margin: 0; padding: 0 4px; font: 500 13px/20px var(--site-font-ui); color: var(--cmd); }
+.label > span { font-weight: 400; color: var(--foot); }
+.label b { font-weight: 600; font-size: 14px; color: var(--cmd); }
+.install:focus { outline: none; }
 .check { flex: none; width: 24px; height: 24px; }
 .check circle { fill: var(--site-fill); }
 .check path { fill: none; stroke: #fafafa; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @media (prefers-reduced-motion: no-preference) {
-  .face:not([inert]) .check { animation: pop .28s ease-out; }
+  .check { animation: pop .28s ease-out; }
 }
 @keyframes pop { from { scale: .6; } }
 
@@ -38,27 +34,21 @@
   overflow-wrap: anywhere; }
 :global(:root[data-theme='dark']) .command { color: var(--cmd); }
 
-/* the copy button: green on a phone, where it stands alone */
-:where(.action) { all: unset; }
-.action { position: relative; display: flex; flex: none; align-items: center; justify-content: center; height: var(--action-height, 36px); padding: 0 14px;
+/* the copy button: green on a phone, where it stands alone. The least width fits its longest words, so the prompt beside it stays put */
+:where(.copy) { all: unset; }
+.copy { box-sizing: border-box; min-width: 112px; position: relative; display: flex; flex: none; align-items: center; justify-content: center; height: var(--action-height, 36px); padding: 0 14px;
   border-radius: 6px; background: var(--action-fill, var(--site-fill)); color: #fafafa; font: 500 13px/1 var(--site-font-ui); white-space: nowrap; cursor: pointer; transition: background .15s;
   box-shadow: 0 3.5px .5px 0 rgba(46, 74, 14, .1), inset 0 -.5px 0 0 rgba(200, 230, 170, .63), inset 0 -2px 1px 0 #3b5e17; }
-.action:hover { background: var(--action-over, var(--over)); }
-.action img { display: block; margin-right: 8px; }
+.copy:hover { background: var(--action-over, var(--over)); }
+.copy img { display: block; margin-right: 8px; }
 /* beside the prompt, on a wide screen, the copy is quiet: its row is the action */
 @media not all and (max-width: 760px) {
   .prompt { --action-fill: rgba(255, 255, 255, .55); --action-over: rgba(255, 255, 255, .8); }
   :global(:root[data-theme='dark']) .prompt { --action-fill: rgba(190, 228, 170, .14); --action-over: rgba(190, 228, 170, .22); }
-  .action.copy { padding: 0 12px; color: var(--cmd); box-shadow: none; }
-  .action.copy img { margin-right: 6px; filter: brightness(0) opacity(.62); }
-  :global(:root[data-theme='dark']) .action.copy img { filter: none; }
+  .copy { padding: 0 12px; color: var(--cmd); box-shadow: none; }
+  .copy img { margin-right: 6px; filter: brightness(0) opacity(.62); }
+  :global(:root[data-theme='dark']) .copy img { filter: none; }
 }
-
-/* where to paste it: two cells side by side, one over the other on a phone */
-.ways { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
-.ways li { display: flex; align-items: center; min-height: 48px; margin: 0; padding: 4px 12px; border-radius: 8px;
-  background: var(--tint); font: 400 12.5px/18px var(--site-font-ui); color: var(--foot); }
-.ways b { display: block; font-weight: 500; font-size: 13px; color: var(--cmd); }
 
 .foot { margin: 0; padding: 12px 4px 0; font: 400 12.5px/20px var(--site-font-ui); color: var(--foot); }
 :where(.foot a, .foot button) { all: unset; }
@@ -73,30 +63,20 @@
 @media not all and (max-width: 1079px) {
   :global(html[data-mobile-device]) .install { --hit-content: ''; }
 }
-.action::after, .foot a::after, .foot button::after { content: var(--hit-content, none); position: absolute; }
-.action::after { inset: -4px 0; }
+.copy::after, .foot a::after, .foot button::after { content: var(--hit-content, none); position: absolute; }
+.copy::after { inset: -4px 0; }
 .foot a::after, .foot button::after { inset: -12px -4px; }
 
-/* read out, not shown: what a tap did where only a button's words changed */
-.said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-/* a phone or tablet at any width (html[data-mobile-device]) is told where to run the agent; a computer already does */
-.onMobile { display: none; }
-:global(html[data-mobile-device]) .install .onMobile { display: inline; }
-:global(html[data-mobile-device]) .install .onComputer { display: none; }
-
 .onPhone { display: none; }
-/* a phone: the prompt reads whole over a full-width button, and the two notes on where to paste it stand one over the other */
+/* a phone: the prompt reads whole over a full-width button */
 @media (max-width: 760px) {
   .install { width: 420px; }
   .install .prompt { --action-height: 48px; flex-direction: column; align-items: stretch; gap: 10px; height: auto; margin-top: 0; padding: 0; background: none; }
   .prompt .command { padding: 12px 14px; border-radius: 8px; background: var(--tint); }
-  .action.copy { border-radius: 8px; font-size: 15px; }
+  .copy { border-radius: 8px; font-size: 15px; }
   .install .onPhone { display: inline; }
-  .face .done { gap: 12px; min-height: 48px; }
-  .done .check { width: 36px; height: 36px; }
-  .done span b { display: block; font-size: 17px; line-height: 22px; }
-  .face .ways { grid-template-columns: minmax(0, 1fr); }
-  .face .ways li { min-height: 56px; padding: 6px 14px; }
+  .label { gap: 12px; min-height: 52px; }
+  .check { width: 36px; height: 36px; }
+  .label b { display: block; font-size: 17px; line-height: 22px; }
   .install .foot { text-align: center; }
 }
