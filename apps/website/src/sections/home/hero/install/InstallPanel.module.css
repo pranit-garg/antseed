@@ -74,7 +74,7 @@
 /* a phone: the prompt reads whole over a full-width button */
 @media (max-width: 760px) {
   .install { width: 420px; }
-  .install .prompt { --action-height: 48px; flex-direction: column; align-items: stretch; gap: 10px; height: auto; margin-top: 0; padding: 0; background: none; }
+  .install .prompt { --action-height: 48px; flex-direction: column; align-items: stretch; gap: 10px; height: auto; margin-top: 8px; padding: 0; background: none; }
   .prompt .command { padding: 12px 14px; border-radius: 8px; background: var(--tint); }
   .copy { border-radius: 8px; font-size: 15px; }
   .install .onPhone { display: inline; }
