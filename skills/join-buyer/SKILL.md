@@ -211,7 +211,7 @@ For one model's prices and providers: `antseed gateway routing preview --model <
 
 ## Step 6: Hand over, then set up the user's tools
 
-Give the user everything in one block, the secret exactly once:
+Give the user everything in one block, the secret exactly once (when they are on a phone, say where it is saved instead, unless they ask for it):
 
 > **Your Antseed gateway**
 > - Base URL: `$BASE/v1` (Anthropic-format tools: `$BASE`)
