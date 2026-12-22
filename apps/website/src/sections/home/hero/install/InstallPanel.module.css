@@ -1,7 +1,8 @@
 /* The install block: 600px wide on a 4px rhythm: 12 inside, the label (36), 12, the row (48), 12, the line under it (20). A warm glass
    over the meadow by day, the gateway terminal's smoked green at night. */
 .install { --cmd: #0a1a12; --foot: rgba(10, 26, 18, .72); --focus: #789f00;
-  --tint: rgba(10, 26, 18, .1); --over: #456b1f;
+  --tint: rgba(10, 26, 18, .1); --over: #456b1f; --lit: var(--site-fill);
+  --quiet: rgba(255, 255, 255, .55); --quiet-over: rgba(255, 255, 255, .8); --quiet-icon: brightness(0) opacity(.62);
   position: relative; isolation: isolate; margin-top: 16px; scroll-margin-top: 20px; width: 600px; max-width: 100%; padding: 12px; border-radius: 12px;
   box-shadow: inset 0 0 0 .5px #c3c3c3, inset 0 0 0 1px rgba(255, 255, 255, .75);
   background: rgba(255, 253, 219, .33); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); }
@@ -10,24 +11,26 @@
   background: radial-gradient(100% 100% at 0% 50%, #171e02, rgba(130, 146, 81, 0));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
 :global(:root[data-theme='dark']) .install { --cmd: #eceee9; --foot: rgba(236, 238, 233, .72); --focus: #98c463;
-  --tint: rgba(190, 228, 170, .1); --over: var(--site-fill-hover);
+  --tint: rgba(190, 228, 170, .1); --over: var(--site-fill-hover); --lit: #98c463;
+  --quiet: rgba(190, 228, 170, .14); --quiet-over: rgba(190, 228, 170, .22); --quiet-icon: none;
   background: rgba(14, 33, 23, .64);
   box-shadow: inset 0 0 0 .5px rgba(150, 200, 145, .42), inset 0 .5px 0 0 rgba(190, 228, 170, .16), 0 12px 32px 0 rgba(8, 26, 14, .26);
   backdrop-filter: blur(10px) saturate(1.3); -webkit-backdrop-filter: blur(10px) saturate(1.3); }
 .install :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-/* the line over the prompt, which says so once it is copied */
-.label { display: flex; align-items: center; gap: 10px; min-height: 36px; margin: 0; padding: 0 4px; font: 500 13px/20px var(--site-font-ui); color: var(--cmd); }
-.label > span { font-weight: 400; color: var(--foot); }
-.label b { font-weight: 600; font-size: 14px; color: var(--cmd); }
+/* the line over the prompt. Once it is copied it says so as the site's titles do: dot-matrix letters, a statement and its quieter
+   second half, beside a check mark lit on a field of dots */
+.label { display: flex; align-items: center; gap: 12px; min-height: 36px; margin: 0; padding: 0 4px; font: 500 13px/20px var(--site-font-ui); color: var(--cmd); }
+.said { font: 400 20px/24px var(--site-font-pixel); font-variation-settings: 'ELSH' 40; letter-spacing: -.8px; }
+.said > span { color: var(--foot); }
 .install:focus { outline: none; }
-.check { flex: none; width: 24px; height: 24px; }
-.check circle { fill: var(--site-fill); }
-.check path { fill: none; stroke: #fafafa; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.check { flex: none; width: 28px; height: 28px; fill: var(--cmd); }
+.check circle { opacity: .16; }
+.check .lit { fill: var(--lit); opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
-  .check { animation: pop .28s ease-out; }
+  .check .lit { animation: light .16s ease-out backwards; }
 }
-@keyframes pop { from { scale: .6; } }
+@keyframes light { from { opacity: 0; } }
 
 .prompt { display: flex; align-items: center; gap: 12px; height: 48px; margin-top: 12px; padding: 0 6px 0 16px; border-radius: 8px; background: var(--tint); }
 .command { flex: 1; min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; font: 400 13px/20px var(--site-font-mono); color: #000;
@@ -41,13 +44,13 @@
   box-shadow: 0 3.5px .5px 0 rgba(46, 74, 14, .1), inset 0 -.5px 0 0 rgba(200, 230, 170, .63), inset 0 -2px 1px 0 #3b5e17; }
 .copy:hover { background: var(--action-over, var(--over)); }
 .copy img { display: block; margin-right: 8px; }
-/* beside the prompt, on a wide screen, the copy is quiet: its row is the action */
+/* quiet beside the prompt on a wide screen, where its row is the action, and anywhere once the prompt is copied */
+.copy.again { --action-fill: var(--quiet); --action-over: var(--quiet-over); color: var(--cmd); box-shadow: none; }
+.copy.again img { filter: var(--quiet-icon); }
 @media not all and (max-width: 760px) {
-  .prompt { --action-fill: rgba(255, 255, 255, .55); --action-over: rgba(255, 255, 255, .8); }
-  :global(:root[data-theme='dark']) .prompt { --action-fill: rgba(190, 228, 170, .14); --action-over: rgba(190, 228, 170, .22); }
+  .prompt { --action-fill: var(--quiet); --action-over: var(--quiet-over); }
   .copy { padding: 0 12px; color: var(--cmd); box-shadow: none; }
-  .copy img { margin-right: 6px; filter: brightness(0) opacity(.62); }
-  :global(:root[data-theme='dark']) .copy img { filter: none; }
+  .copy img { margin-right: 6px; filter: var(--quiet-icon); }
 }
 
 .foot { margin: 0; padding: 12px 4px 0; font: 400 12.5px/20px var(--site-font-ui); color: var(--foot); }
@@ -75,8 +78,9 @@
   .prompt .command { padding: 12px 14px; border-radius: 8px; background: var(--tint); }
   .copy { border-radius: 8px; font-size: 15px; }
   .install .onPhone { display: inline; }
-  .label { gap: 12px; min-height: 52px; }
-  .check { width: 36px; height: 36px; }
-  .label b { display: block; font-size: 17px; line-height: 22px; }
+  .label { gap: 14px; min-height: 52px; }
+  .said { font-size: 24px; line-height: 26px; letter-spacing: -1px; }
+  .said > span { display: block; }
+  .check { width: 48px; height: 48px; }
   .install .foot { text-align: center; }
 }
