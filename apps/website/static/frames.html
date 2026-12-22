@@ -12,5 +12,5 @@ if(m)Object.defineProperty(c.navigator,'share',{value:async()=>{},configurable:t
 Object.defineProperty(c.navigator,'clipboard',{value:{writeText:async()=>{if(act==='blocked')throw new Error('blocked')}},configurable:true});
 if(act==='blocked')c.document.execCommand=()=>false},1);
 i.onload=()=>setTimeout(()=>{const d=i.contentDocument.documentElement;if(m)d.setAttribute('data-mobile-device','');
-if(act)[...i.contentDocument.querySelectorAll('#start button')].find(b=>b.textContent.startsWith('Copy'))?.click()},2500)}
+if(act==='menu')i.contentDocument.querySelector('button[aria-label=Menu]')?.click();else if(act)[...i.contentDocument.querySelectorAll('#start button')].find(b=>b.textContent.startsWith('Copy'))?.click()},2500)}
 </script>
