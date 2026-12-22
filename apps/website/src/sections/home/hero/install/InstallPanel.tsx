@@ -77,7 +77,7 @@ export function InstallPanel({rootRef}: {rootRef?: RefObject<HTMLDivElement | nu
           </span>
         </p>
         <ul className={styles.ways}>
-          <li><span><b>Any coding agent</b> Claude Code, Codex, Cursor or the one you use.</span></li>
+          <li><span><b>Any coding agent</b> Claude Code, Codex, Cursor or another.</span></li>
           <li>
             <span className={styles.onMobile}><b>From this device</b> Pick the agent on your computer or server.</span>
             <span className={styles.onComputer}><b>On a server</b> Paste it to the agent there.</span>
